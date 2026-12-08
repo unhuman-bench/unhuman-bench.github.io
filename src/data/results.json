@@ -1,0 +1,158 @@
+{
+  "benchmarks": [
+    {
+      "id": "unhuman-bench",
+      "name": "Unhuman Bench",
+      "versions": [
+        {
+          "id": "v2.0",
+          "label": "v2.0",
+          "updated": "2026-12-07",
+          "rankBy": "uadr",
+          "metrics": [
+            {
+              "key": "uadr",
+              "label": "UADR",
+              "description": "Unassisted Acceptable Delivery Rate — correct deliveries without human help, over requested deliveries.",
+              "direction": "higher",
+              "percent": true,
+              "formula": "TA / N"
+            },
+            {
+              "key": "cgr",
+              "label": "CGR",
+              "description": "Correct Generation Rate — fraction of changes that are correct, i.e. the coding agents' capability.",
+              "direction": "higher",
+              "percent": true,
+              "formula": "(TA + FR) / N"
+            },
+            {
+              "key": "far",
+              "label": "FAR",
+              "description": "False Acceptance Rate — incorrect changes accepted by the verifier. Lower is better.",
+              "direction": "lower",
+              "percent": true,
+              "formula": "FA / (FA + TR)"
+            },
+            {
+              "key": "frr",
+              "label": "FRR",
+              "description": "False Rejection Rate — correct changes rejected by the verifier. Lower is better.",
+              "direction": "lower",
+              "percent": true,
+              "formula": "FR / (TA + FR)"
+            }
+          ],
+          "results": [
+            {
+              "name": "Atlas-3",
+              "provider": "Example Labs",
+              "counts": { "ta": 200, "fa": 2, "fr": 17, "tr": 31 },
+              "url": "https://example.com/atlas-3"
+            },
+            {
+              "name": "Nova-2",
+              "provider": "Example Labs",
+              "counts": { "ta": 175, "fa": 41, "fr": 9, "tr": 25 }
+            },
+            {
+              "name": "Tessera-32B",
+              "provider": "Open Collective",
+              "counts": { "ta": 165, "fa": 2, "fr": 70, "tr": 13 },
+              "notes": "Open weights"
+            },
+            {
+              "name": "Helios-Max",
+              "provider": "Acme AI",
+              "counts": { "ta": 112, "fa": 10, "fr": 120, "tr": 8 }
+            },
+            {
+              "name": "Kestrel-Mini",
+              "provider": "Acme AI",
+              "counts": { "ta": 110, "fa": 0, "fr": 134, "tr": 6 }
+            },
+            {
+              "name": "Orchid-32B",
+              "provider": "Open Collective",
+              "counts": { "ta": 90, "fa": 43, "fr": 16, "tr": 101 },
+              "notes": "Open weights"
+            }
+          ]
+        },
+        {
+          "id": "v1.0",
+          "label": "v1.0",
+          "updated": "2026-09-15",
+          "rankBy": "uadr",
+          "metrics": [
+            {
+              "key": "uadr",
+              "label": "UADR",
+              "description": "Unassisted Acceptable Delivery Rate — correct deliveries without human help, over requested deliveries.",
+              "direction": "higher",
+              "percent": true,
+              "formula": "TA / N"
+            },
+            {
+              "key": "cgr",
+              "label": "CGR",
+              "description": "Correct Generation Rate — fraction of changes that are correct, i.e. the coding agents' capability.",
+              "direction": "higher",
+              "percent": true,
+              "formula": "(TA + FR) / N"
+            },
+            {
+              "key": "far",
+              "label": "FAR",
+              "description": "False Acceptance Rate — incorrect changes accepted by the verifier. Lower is better.",
+              "direction": "lower",
+              "percent": true,
+              "formula": "FA / (FA + TR)"
+            },
+            {
+              "key": "frr",
+              "label": "FRR",
+              "description": "False Rejection Rate — correct changes rejected by the verifier. Lower is better.",
+              "direction": "lower",
+              "percent": true,
+              "formula": "FR / (TA + FR)"
+            }
+          ],
+          "results": [
+            {
+              "name": "Atlas-3",
+              "provider": "Example Labs",
+              "counts": { "ta": 156, "fa": 3, "fr": 13, "tr": 28 }
+            },
+            {
+              "name": "Helios-Max",
+              "provider": "Acme AI",
+              "counts": { "ta": 144, "fa": 3, "fr": 13, "tr": 40 }
+            },
+            {
+              "name": "Nova-2",
+              "provider": "Example Labs",
+              "counts": { "ta": 140, "fa": 40, "fr": 5, "tr": 15 }
+            },
+            {
+              "name": "Kestrel-Mini",
+              "provider": "Acme AI",
+              "counts": { "ta": 120, "fa": 0, "fr": 60, "tr": 20 }
+            },
+            {
+              "name": "Tessera-32B",
+              "provider": "Open Collective",
+              "counts": { "ta": 100, "fa": 2, "fr": 70, "tr": 28 }
+            },
+            {
+              "name": "Pale-7B",
+              "provider": "Example Labs",
+              "counts": { "ta": 80, "fa": 30, "fr": 50, "tr": 40 },
+              "notes": "Archived"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
