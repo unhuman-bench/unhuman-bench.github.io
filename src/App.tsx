@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
+import { Guide, GuideButton, InfoButton, type GuideSection } from "./Guide";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
 const data = dataJson as LeaderboardData;
@@ -102,6 +103,24 @@ function computeRanks(list: Derived[], key: string, direction: Direction): Map<s
     lastRank = rank;
   });
   return map;
+}
+
+const GUIDE_SECTIONS: GuideSection[] = ["episode", "matrix", "metrics", "bar", "positioning", "table", "architectures"];
+
+/** "#guide" opens the guide; "#guide-<section>" opens it at that section. */
+function guideFromHash(): GuideSection | null {
+  if (typeof window === "undefined") return null;
+  const hash = window.location.hash;
+  if (hash === "#guide") return "episode";
+  const section = hash.startsWith("#guide-") ? hash.slice(7) : "";
+  return GUIDE_SECTIONS.includes(section as GuideSection) ? (section as GuideSection) : null;
+}
+
+function episodeSummary(label: string, list: Derived[]): string {
+  const sizes = [...new Set(list.map((d) => d.entry.counts.ta + d.entry.counts.fa + d.entry.counts.fr + d.entry.counts.tr))];
+  if (sizes.length === 0) return "";
+  const n = sizes.length === 1 ? `${sizes[0]}` : `${Math.min(...sizes)}–${Math.max(...sizes)}`;
+  return `In ${label}, each row covers ${n} episodes.`;
 }
 
 function pct(value: number): string {
@@ -389,6 +408,22 @@ export default function App() {
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
+  const [guide, setGuide] = useState<GuideSection | null>(() => guideFromHash());
+  const closeGuide = useCallback(() => {
+    setGuide(null);
+    if (window.location.hash.startsWith("#guide")) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      const section = guideFromHash();
+      if (section) setGuide(section);
+    };
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     if (typeof window === "undefined") return "dark";
     return window.localStorage.getItem("theme") === "light" ? "light" : "dark";
@@ -594,6 +629,7 @@ export default function App() {
       >
         {theme === "dark" ? <MoonIcon /> : <SunIcon />}
       </button>
+      <GuideButton onOpen={() => setGuide("episode")} />
 
       <header className="hero">
         <h1>
@@ -604,7 +640,10 @@ export default function App() {
 
       <section className="card">
         <div className="card-head">
-          <h2>{activeMetricMeta.label} by model</h2>
+          <h2>
+            {activeMetricMeta.label} by model
+            <InfoButton label="the bar chart" onOpen={() => setGuide("bar")} />
+          </h2>
         </div>
 
         <div className="chips chips-inline" role="tablist" aria-label="Choose a metric">
@@ -663,7 +702,10 @@ export default function App() {
 
       <section className="card">
         <div className="card-head">
-          <h2>Positioning</h2>
+          <h2>
+            Positioning
+            <InfoButton label="the positioning plots" onOpen={() => setGuide("positioning")} />
+          </h2>
         </div>
 
         <div className="legend">
@@ -718,7 +760,10 @@ export default function App() {
 
       <section className="card">
         <div className="card-head">
-          <h2>Full results</h2>
+          <h2>
+            Full results
+            <InfoButton label="the results table" onOpen={() => setGuide("table")} />
+          </h2>
         </div>
 
         {previousVersion ? (
@@ -868,6 +913,14 @@ export default function App() {
           </dl>
         </div>
       ) : null}
+
+      <Guide
+        open={guide !== null}
+        section={guide ?? "episode"}
+        metrics={version.metrics}
+        episodes={episodeSummary(version.label, derived)}
+        onClose={closeGuide}
+      />
     </div>
   );
 }
