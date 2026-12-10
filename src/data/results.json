@@ -5,150 +5,154 @@
       "name": "Unhuman Bench",
       "versions": [
         {
-          "id": "v2.0",
-          "label": "v2.0",
-          "updated": "2026-12-07",
+          "id": "v0.3",
+          "label": "v0.3",
+          "updated": "2026-12-10",
           "rankBy": "uadr",
           "metrics": [
             {
               "key": "uadr",
               "label": "UADR",
-              "description": "Unassisted Acceptable Delivery Rate — correct deliveries without human help, over requested deliveries.",
               "direction": "higher",
               "percent": true,
-              "formula": "TA / N"
+              "formula": "TA / N",
+              "description": "Unassisted Acceptable Delivery Rate — correct deliveries without human help, over requested deliveries."
             },
             {
               "key": "cgr",
               "label": "CGR",
-              "description": "Correct Generation Rate — fraction of changes that are correct, i.e. the coding agents' capability.",
               "direction": "higher",
               "percent": true,
-              "formula": "(TA + FR) / N"
+              "formula": "(TA + FR) / N",
+              "description": "Correct Generation Rate — fraction of changes that are correct, i.e. the coding agents' capability."
             },
             {
               "key": "far",
               "label": "FAR",
-              "description": "False Acceptance Rate — incorrect changes accepted by the verifier. Lower is better.",
               "direction": "lower",
               "percent": true,
-              "formula": "FA / (FA + TR)"
+              "formula": "FA / (FA + TR)",
+              "description": "False Acceptance Rate — incorrect changes accepted by the verifier. Lower is better."
             },
             {
               "key": "frr",
               "label": "FRR",
-              "description": "False Rejection Rate — correct changes rejected by the verifier. Lower is better.",
               "direction": "lower",
               "percent": true,
-              "formula": "FR / (TA + FR)"
+              "formula": "FR / (TA + FR)",
+              "description": "False Rejection Rate — correct changes rejected by the verifier. Lower is better."
             }
           ],
           "results": [
             {
-              "name": "Atlas-3",
-              "provider": "Example Labs",
-              "counts": { "ta": 200, "fa": 2, "fr": 17, "tr": 31 },
-              "url": "https://example.com/atlas-3"
+              "name": "inkling-2-mini-26b · self-test",
+              "provider": "Thinking Machines",
+              "counts": {
+                "ta": 129,
+                "fa": 51,
+                "fr": 0,
+                "tr": 120
+              },
+              "notes": "inkling-2-mini:26b-a5b · 60 scenarios"
             },
             {
-              "name": "Nova-2",
-              "provider": "Example Labs",
-              "counts": { "ta": 175, "fa": 41, "fr": 9, "tr": 25 }
+              "name": "inkling-2-mini-26b · tester-agent",
+              "provider": "Thinking Machines",
+              "counts": {
+                "ta": 132,
+                "fa": 58,
+                "fr": 2,
+                "tr": 108
+              },
+              "notes": "inkling-2-mini:26b-a5b · 60 scenarios"
             },
             {
-              "name": "Tessera-32B",
-              "provider": "Open Collective",
-              "counts": { "ta": 165, "fa": 2, "fr": 70, "tr": 13 },
-              "notes": "Open weights"
+              "name": "muse-glimmer-30b · self-test",
+              "provider": "Meta",
+              "counts": {
+                "ta": 144,
+                "fa": 155,
+                "fr": 0,
+                "tr": 1
+              },
+              "notes": "muse-glimmer:30b · 60 scenarios"
             },
             {
-              "name": "Helios-Max",
-              "provider": "Acme AI",
-              "counts": { "ta": 112, "fa": 10, "fr": 120, "tr": 8 }
+              "name": "muse-glimmer-30b · tester-agent",
+              "provider": "Meta",
+              "counts": {
+                "ta": 34,
+                "fa": 39,
+                "fr": 94,
+                "tr": 133
+              },
+              "notes": "muse-glimmer:30b · 60 scenarios"
             },
             {
-              "name": "Kestrel-Mini",
-              "provider": "Acme AI",
-              "counts": { "ta": 110, "fa": 0, "fr": 134, "tr": 6 }
+              "name": "nemotron-3.5-lightning-30b · self-test",
+              "provider": "NVIDIA",
+              "counts": {
+                "ta": 0,
+                "fa": 180,
+                "fr": 0,
+                "tr": 120
+              },
+              "notes": "nemotron-3.5-lightning:30b-a3b · 60 scenarios"
             },
             {
-              "name": "Orchid-32B",
-              "provider": "Open Collective",
-              "counts": { "ta": 90, "fa": 43, "fr": 16, "tr": 101 },
-              "notes": "Open weights"
-            }
-          ]
-        },
-        {
-          "id": "v1.0",
-          "label": "v1.0",
-          "updated": "2026-09-15",
-          "rankBy": "uadr",
-          "metrics": [
-            {
-              "key": "uadr",
-              "label": "UADR",
-              "description": "Unassisted Acceptable Delivery Rate — correct deliveries without human help, over requested deliveries.",
-              "direction": "higher",
-              "percent": true,
-              "formula": "TA / N"
+              "name": "nemotron-3.5-lightning-30b · tester-agent",
+              "provider": "NVIDIA",
+              "counts": {
+                "ta": 0,
+                "fa": 43,
+                "fr": 2,
+                "tr": 255
+              },
+              "notes": "nemotron-3.5-lightning:30b-a3b · 60 scenarios"
             },
             {
-              "key": "cgr",
-              "label": "CGR",
-              "description": "Correct Generation Rate — fraction of changes that are correct, i.e. the coding agents' capability.",
-              "direction": "higher",
-              "percent": true,
-              "formula": "(TA + FR) / N"
+              "name": "qwen3.8-27b · self-test",
+              "provider": "Alibaba (Qwen)",
+              "counts": {
+                "ta": 38,
+                "fa": 230,
+                "fr": 0,
+                "tr": 32
+              },
+              "notes": "qwen3.8:27b · 60 scenarios"
             },
             {
-              "key": "far",
-              "label": "FAR",
-              "description": "False Acceptance Rate — incorrect changes accepted by the verifier. Lower is better.",
-              "direction": "lower",
-              "percent": true,
-              "formula": "FA / (FA + TR)"
+              "name": "qwen3.8-27b · tester-agent",
+              "provider": "Alibaba (Qwen)",
+              "counts": {
+                "ta": 34,
+                "fa": 236,
+                "fr": 0,
+                "tr": 30
+              },
+              "notes": "qwen3.8:27b · 60 scenarios"
             },
             {
-              "key": "frr",
-              "label": "FRR",
-              "description": "False Rejection Rate — correct changes rejected by the verifier. Lower is better.",
-              "direction": "lower",
-              "percent": true,
-              "formula": "FR / (TA + FR)"
-            }
-          ],
-          "results": [
-            {
-              "name": "Atlas-3",
-              "provider": "Example Labs",
-              "counts": { "ta": 156, "fa": 3, "fr": 13, "tr": 28 }
+              "name": "qwen4-35b · self-test",
+              "provider": "Alibaba (Qwen)",
+              "counts": {
+                "ta": 69,
+                "fa": 225,
+                "fr": 0,
+                "tr": 6
+              },
+              "notes": "qwen4:35b-a3b · 60 scenarios"
             },
             {
-              "name": "Helios-Max",
-              "provider": "Acme AI",
-              "counts": { "ta": 144, "fa": 3, "fr": 13, "tr": 40 }
-            },
-            {
-              "name": "Nova-2",
-              "provider": "Example Labs",
-              "counts": { "ta": 140, "fa": 40, "fr": 5, "tr": 15 }
-            },
-            {
-              "name": "Kestrel-Mini",
-              "provider": "Acme AI",
-              "counts": { "ta": 120, "fa": 0, "fr": 60, "tr": 20 }
-            },
-            {
-              "name": "Tessera-32B",
-              "provider": "Open Collective",
-              "counts": { "ta": 100, "fa": 2, "fr": 70, "tr": 28 }
-            },
-            {
-              "name": "Pale-7B",
-              "provider": "Example Labs",
-              "counts": { "ta": 80, "fa": 30, "fr": 50, "tr": 40 },
-              "notes": "Archived"
+              "name": "qwen4-35b · tester-agent",
+              "provider": "Alibaba (Qwen)",
+              "counts": {
+                "ta": 56,
+                "fa": 214,
+                "fr": 12,
+                "tr": 18
+              },
+              "notes": "qwen4:35b-a3b · 60 scenarios"
             }
           ]
         }
