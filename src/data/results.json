@@ -53,6 +53,10 @@
                 "fr": 0,
                 "tr": 120
               },
+              "usage": {
+                "factorySeconds": 216411.5,
+                "totalTokens": 7015635
+              },
               "notes": "inkling-2-mini:26b-a5b · 60 scenarios"
             },
             {
@@ -63,6 +67,10 @@
                 "fa": 58,
                 "fr": 2,
                 "tr": 108
+              },
+              "usage": {
+                "factorySeconds": 430386.5,
+                "totalTokens": 13659334
               },
               "notes": "inkling-2-mini:26b-a5b · 60 scenarios"
             },
@@ -75,6 +83,10 @@
                 "fr": 0,
                 "tr": 1
               },
+              "usage": {
+                "factorySeconds": 77753.1,
+                "totalTokens": 2646582
+              },
               "notes": "muse-glimmer:30b · 60 scenarios"
             },
             {
@@ -85,6 +97,10 @@
                 "fa": 39,
                 "fr": 94,
                 "tr": 133
+              },
+              "usage": {
+                "factorySeconds": 330392.1,
+                "totalTokens": 11328658
               },
               "notes": "muse-glimmer:30b · 60 scenarios"
             },
@@ -97,6 +113,10 @@
                 "fr": 0,
                 "tr": 120
               },
+              "usage": {
+                "factorySeconds": 28314.4,
+                "totalTokens": 5331458
+              },
               "notes": "nemotron-3.5-lightning:30b-a3b · 60 scenarios"
             },
             {
@@ -107,6 +127,10 @@
                 "fa": 43,
                 "fr": 2,
                 "tr": 255
+              },
+              "usage": {
+                "factorySeconds": 86529.4,
+                "totalTokens": 13685038
               },
               "notes": "nemotron-3.5-lightning:30b-a3b · 60 scenarios"
             },
@@ -119,6 +143,10 @@
                 "fr": 0,
                 "tr": 32
               },
+              "usage": {
+                "factorySeconds": 31929.2,
+                "totalTokens": 2911903
+              },
               "notes": "qwen3.8:27b · 60 scenarios"
             },
             {
@@ -129,6 +157,10 @@
                 "fa": 236,
                 "fr": 0,
                 "tr": 30
+              },
+              "usage": {
+                "factorySeconds": 183315.9,
+                "totalTokens": 10887469
               },
               "notes": "qwen3.8:27b · 60 scenarios"
             },
@@ -141,6 +173,10 @@
                 "fr": 0,
                 "tr": 6
               },
+              "usage": {
+                "factorySeconds": 28063.0,
+                "totalTokens": 2310821
+              },
               "notes": "qwen4:35b-a3b · 60 scenarios"
             },
             {
@@ -151,6 +187,10 @@
                 "fa": 214,
                 "fr": 12,
                 "tr": 18
+              },
+              "usage": {
+                "factorySeconds": 170597.0,
+                "totalTokens": 10248418
               },
               "notes": "qwen4:35b-a3b · 60 scenarios"
             }

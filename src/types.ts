@@ -28,6 +28,12 @@ export interface EntryResult {
   name: string;
   provider: string;
   counts: Counts;
+  /** Totals covering every episode in this row; omitted fields were not recorded. */
+  usage?: {
+    factorySeconds?: number;
+    totalTokens?: number;
+    costUsd?: number;
+  };
   url?: string;
   notes?: string;
 }

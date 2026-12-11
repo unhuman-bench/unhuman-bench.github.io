@@ -9,7 +9,7 @@ LLM provider (scripted baselines are skipped) is summed into one leaderboard
 row per model and architecture. The release replaces any version with the same
 id in results.json and becomes the newest one.
 """
-import argparse, collections, datetime, json, pathlib
+import argparse, collections, datetime, json, math, pathlib
 
 SITE = pathlib.Path(__file__).resolve().parent.parent
 METRICS = [
@@ -23,6 +23,26 @@ METRICS = [
      "description": "False Rejection Rate — correct changes rejected by the verifier. Lower is better."},
 ]
 
+USAGE_FIELDS = {
+    "factory_seconds": "factorySeconds",
+    "total_tokens": "totalTokens",
+    "cost_usd": "costUsd",
+}
+
+
+def aggregate_usage(runs):
+    """Only publish totals when every run records a valid value, including zero."""
+    totals = {}
+    for source, target in USAGE_FIELDS.items():
+        values = [run.get("usage", {}).get(source) for run in runs]
+        if values and all(
+            isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and value >= 0 for value in values
+        ):
+            total = sum(values)
+            totals[target] = round(total, 3) if source == "factory_seconds" else total
+    return totals
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("results", nargs="?", default=str(SITE.parent / "unhuman-bench-run" / "results"))
@@ -31,11 +51,13 @@ def main():
     a = ap.parse_args()
     root = pathlib.Path(a.results) / a.release
     rows, meta, scen = collections.defaultdict(collections.Counter), {}, collections.defaultdict(set)
+    usage_runs = collections.defaultdict(list)
     for f in sorted(root.glob("*/*/*/*/seed*.json")):
         d = json.loads(f.read_text())
         if d.get("provider") == "scripted":
             continue
         key = (d["model"], d["architecture"])
+        usage_runs[key].append({"usage": d.get("usage", {})})
         m = d["metrics"]
         for k in ("TA", "FA", "FR", "TR"):
             rows[key][k.lower()] += m.get(k) or 0
@@ -50,6 +72,7 @@ def main():
             "name": f"{model} · {arch}",
             "provider": d.get("vendor") or d["provider"],
             "counts": {k: c[k] for k in ("ta", "fa", "fr", "tr")},
+            "usage": aggregate_usage(usage_runs[(model, arch)]),
             "notes": f"{d.get('model_id') or model} · {len(scen[(model, arch)])} scenarios",
         })
     version = {"id": a.release, "label": a.release, "updated": a.date, "rankBy": "uadr",

@@ -1,12 +1,87 @@
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
-import { Guide, GuideButton, InfoButton, type GuideSection } from "./Guide";
+import { Guide, GuideLink, InfoLink } from "./Guide";
+import { ArchitectureIcon } from "./ArchitectureIcon";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
 const data = dataJson as LeaderboardData;
 
 type SortDir = "asc" | "desc";
-type SortKey = "rank" | "name" | "provider" | (string & {});
+type SortKey = "rank" | "name" | "provider" | "architecture" | (string & {});
+type View = "table" | "positioning";
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: "table", label: "Table" },
+  { id: "positioning", label: "Positioning" },
+];
+
+type UsageKey = "factorySeconds" | "totalTokens" | "costUsd";
+const USAGE_COLUMNS: { key: UsageKey; label: string; description: string }[] = [
+  { key: "factorySeconds", label: "Avg. time", description: "Average factory runtime per episode, excluding benchmark evaluation." },
+  { key: "totalTokens", label: "Avg. tokens", description: "Average prompt and completion tokens per episode." },
+  { key: "costUsd", label: "Avg. cost", description: "Average recorded cost in USD per episode. — means cost was not recorded." },
+];
+
+function usagePerEpisode(entry: EntryResult, key: UsageKey): number | null {
+  const total = entry.usage?.[key];
+  const { ta, fa, fr, tr } = entry.counts;
+  const episodes = ta + fa + fr + tr;
+  return typeof total === "number" && Number.isFinite(total) && total >= 0 && episodes > 0
+    ? total / episodes
+    : null;
+}
+
+function formatUsage(value: number | null, key: UsageKey): string {
+  if (value === null) return "—";
+  if (key === "factorySeconds") {
+    if (value < 60) return `${value.toFixed(1)}s`;
+    if (value < 3600) return `${(value / 60).toFixed(1)}m`;
+    return `${(value / 3600).toFixed(1)}h`;
+  }
+  if (key === "costUsd") {
+    if (value > 0 && value < 0.0001) return "<$0.0001";
+    return value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  }
+  return value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+}
+
+function UsageCells({ entry }: { entry: EntryResult }) {
+  return <>{USAGE_COLUMNS.map(({ key, label, description }) => {
+    const value = usagePerEpisode(entry, key);
+    const total = entry.usage?.[key];
+    const title = value === null
+      ? `${label}: not recorded for all episodes.`
+      : `${description} Total: ${total?.toLocaleString("en-US")} ${key === "factorySeconds" ? "seconds" : key === "costUsd" ? "USD" : "tokens"}.`;
+    return <td key={key} className="col-usage num" title={title}>{formatUsage(value, key)}</td>;
+  })}</>;
+}
+
+function selectionFromUrl(): { versionId: string; view: View } {
+  const params = new URLSearchParams(window.location.search);
+  const versions = data.benchmarks[0].versions;
+  const versionId = versions.find((item) => item.id === params.get("version"))?.id ?? versions[0].id;
+  const view = VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
+  return { versionId, view };
+}
+
+function entryIdentity(entry: EntryResult) {
+  const [model, ...architecture] = entry.name.split(" · ");
+  return { model, architecture: architecture.join(" · ") || "—" };
+}
+
+const PROVIDER_LOGOS: Record<string, string> = {
+  Meta: "./providers/meta.svg",
+  NVIDIA: "./providers/nvidia.svg",
+  "Alibaba (Qwen)": "./providers/qwen.svg",
+  "Thinking Machines": "./providers/thinking-machines.png",
+};
+
+function ProviderLogo({ provider }: { provider: string }) {
+  const src = PROVIDER_LOGOS[provider];
+  return src
+    ? <img className="provider-logo" src={src} alt={provider} title={provider} width="28" height="28" />
+    : <span>{provider}</span>;
+}
 
 type Zone = {
   x: "low" | "high";
@@ -105,17 +180,6 @@ function computeRanks(list: Derived[], key: string, direction: Direction): Map<s
   return map;
 }
 
-const GUIDE_SECTIONS: GuideSection[] = ["episode", "matrix", "metrics", "bar", "positioning", "table", "architectures"];
-
-/** "#guide" opens the guide; "#guide-<section>" opens it at that section. */
-function guideFromHash(): GuideSection | null {
-  if (typeof window === "undefined") return null;
-  const hash = window.location.hash;
-  if (hash === "#guide") return "episode";
-  const section = hash.startsWith("#guide-") ? hash.slice(7) : "";
-  return GUIDE_SECTIONS.includes(section as GuideSection) ? (section as GuideSection) : null;
-}
-
 function episodeSummary(label: string, list: Derived[]): string {
   const sizes = [...new Set(list.map((d) => d.entry.counts.ta + d.entry.counts.fa + d.entry.counts.fr + d.entry.counts.tr))];
   if (sizes.length === 0) return "";
@@ -129,6 +193,20 @@ function pct(value: number): string {
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
+}
+
+function MetricScore({ value, metric }: { value: number | undefined; metric: Metric }) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return <>—</>;
+  if (metric.percent === false) return <>{value.toFixed(3)}</>;
+
+  return (
+    <div className="metric-score">
+      <span>{pct(value)}</span>
+      <div className="metric-track" aria-hidden="true">
+        <div className="metric-fill" style={{ width: `${clamp01(value) * 100}%` }} />
+      </div>
+    </div>
+  );
 }
 
 function zoneFor(d: Derived, xKey: string, yKey: string, zones: Zone[]): Zone {
@@ -321,8 +399,11 @@ function ArchiveCard({ version }: { version: BenchmarkVersion }) {
       <div className="card-head">
         <h2>{version.label}</h2>
         <p>
-          Updated {version.updated} · {version.results.length} models
+          Updated {version.updated} · {version.results.length} entries
         </p>
+        <a className="archive-link" href={`?version=${encodeURIComponent(version.id)}`}>
+          Explore this version →
+        </a>
       </div>
 
       <div className="table-wrap">
@@ -341,6 +422,9 @@ function ArchiveCard({ version }: { version: BenchmarkVersion }) {
                   {metric.label}
                   <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
                 </th>
+              ))}
+              {USAGE_COLUMNS.map((column) => (
+                <th key={column.key} className="col-usage" scope="col" title={column.description}>{column.label}</th>
               ))}
             </tr>
           </thead>
@@ -369,7 +453,7 @@ function ArchiveCard({ version }: { version: BenchmarkVersion }) {
                       {d.entry.notes ? <span className="note">{d.entry.notes}</span> : null}
                     </div>
                   </td>
-                  <td className="provider-cell">{d.entry.provider}</td>
+                  <td className="col-provider"><ProviderLogo provider={d.entry.provider} /></td>
                   {version.metrics.map((metric, index) => {
                     const value = d.rates[metric.key];
                     return (
@@ -377,14 +461,11 @@ function ArchiveCard({ version }: { version: BenchmarkVersion }) {
                         key={metric.key}
                         className={`col-metric num ${index === 0 ? "metric-start" : ""}`}
                       >
-                        {typeof value === "number"
-                          ? metric.percent === false
-                            ? value.toFixed(3)
-                            : pct(value)
-                          : "—"}
+                        <MetricScore value={value} metric={metric} />
                       </td>
                     );
                   })}
+                  <UsageCells entry={d.entry} />
                 </tr>
               );
             })}
@@ -397,33 +478,60 @@ function ArchiveCard({ version }: { version: BenchmarkVersion }) {
 
 export default function App() {
   const benchmark = data.benchmarks[0];
-  const version = benchmark.versions[0];
-  const previousVersion = benchmark.versions[1];
+  const [selection, setSelection] = useState(selectionFromUrl);
+  const versionIndex = benchmark.versions.findIndex((item) => item.id === selection.versionId);
+  const version = benchmark.versions[versionIndex];
+  const previousVersion = benchmark.versions[versionIndex + 1];
+  const view = selection.view;
+
+  function changeSelection(next: typeof selection) {
+    if (next.versionId === selection.versionId && next.view === selection.view) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("version", next.versionId);
+    url.searchParams.set("view", next.view);
+    window.history.pushState(null, "", url);
+    setSelection(next);
+    setTooltip(null);
+  }
+
+  useEffect(() => {
+    const sync = () => {
+      setSelection(selectionFromUrl());
+      setTooltip(null);
+    };
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
 
   const rankBy = version.rankBy ?? version.metrics[0]?.key;
   const rankMetric = version.metrics.find((m) => m.key === rankBy) ?? version.metrics[0];
 
-  const [activeMetric, setActiveMetric] = useState(rankBy);
   const [sortKey, setSortKey] = useState<SortKey>("rank");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
-  const [guide, setGuide] = useState<GuideSection | null>(() => guideFromHash());
-  const closeGuide = useCallback(() => {
-    setGuide(null);
-    if (window.location.hash.startsWith("#guide")) {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
-  }, []);
 
   useEffect(() => {
-    const sync = () => {
-      const section = guideFromHash();
-      if (section) setGuide(section);
+    setSortKey("rank");
+    setSortDir("asc");
+    setHidden(new Set());
+    setTooltip(null);
+  }, [version.id, rankBy]);
+  const isGuidePage = window.location.pathname.endsWith("/guide.html");
+  const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${section ? `#guide-${section}` : ""}`;
+
+  useEffect(() => {
+    const redirectLegacyGuide = () => {
+      if (!isGuidePage && /^#guide(?:-|$)/.test(window.location.hash)) {
+        const section = window.location.hash.slice(7);
+        window.location.replace(`./guide.html${window.location.search}${section ? `#guide-${section === "bar" ? "table" : section}` : ""}`);
+      }
     };
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
+    redirectLegacyGuide();
+    window.addEventListener("hashchange", redirectLegacyGuide);
+    return () => window.removeEventListener("hashchange", redirectLegacyGuide);
+  }, [isGuidePage]);
+
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     if (typeof window === "undefined") return "dark";
     return window.localStorage.getItem("theme") === "light" ? "light" : "dark";
@@ -466,44 +574,33 @@ export default function App() {
     return before - now;
   }
 
-  const filtered = derived;
-
   const visible = useMemo(
-    () => filtered.filter((d) => !hidden.has(d.entry.name)),
-    [filtered, hidden],
-  );
-
-  const activeMetricMeta = version.metrics.find((m) => m.key === activeMetric) ?? version.metrics[0];
-  const activeKey = activeMetricMeta.key;
-
-  const chartRows = useMemo(
-    () =>
-      [...visible].sort((a, b) =>
-        activeMetricMeta.direction === "higher"
-          ? (b.rates[activeKey] ?? 0) - (a.rates[activeKey] ?? 0)
-          : (a.rates[activeKey] ?? 0) - (b.rates[activeKey] ?? 0),
-      ),
-    [visible, activeKey, activeMetricMeta.direction],
-  );
-
-  const maxQuality = Math.max(
-    ...chartRows.map((d) =>
-      activeMetricMeta.direction === "higher" ? (d.rates[activeKey] ?? 0) : 1 - (d.rates[activeKey] ?? 0),
-    ),
-    0.0001,
+    () => derived.filter((d) => !hidden.has(d.entry.name)),
+    [derived, hidden],
   );
 
   const rows = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
-    return [...filtered].sort((a, b) => {
+    return [...derived].sort((a, b) => {
       if (sortKey === "rank") {
         return ((ranks.get(a.entry.name) ?? Infinity) - (ranks.get(b.entry.name) ?? Infinity)) * dir;
       }
       if (sortKey === "name") return a.entry.name.localeCompare(b.entry.name) * dir;
+      if (sortKey === "architecture") {
+        return entryIdentity(a.entry).architecture.localeCompare(entryIdentity(b.entry).architecture) * dir;
+      }
       if (sortKey === "provider") return a.entry.provider.localeCompare(b.entry.provider) * dir;
+      const usageColumn = USAGE_COLUMNS.find((column) => column.key === sortKey);
+      if (usageColumn) {
+        const left = usagePerEpisode(a.entry, usageColumn.key);
+        const right = usagePerEpisode(b.entry, usageColumn.key);
+        if (left === null) return right === null ? 0 : 1;
+        if (right === null) return -1;
+        return (left - right) * dir;
+      }
       return ((a.rates[sortKey] ?? -Infinity) - (b.rates[sortKey] ?? -Infinity)) * dir;
     });
-  }, [filtered, sortKey, sortDir, ranks]);
+  }, [derived, sortKey, sortDir, ranks]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
@@ -511,12 +608,16 @@ export default function App() {
       return;
     }
     setSortKey(key);
-    if (key === "rank" || key === "name" || key === "provider") {
+    if (key === "rank" || key === "name" || key === "provider" || key === "architecture" || USAGE_COLUMNS.some((column) => column.key === key)) {
       setSortDir("asc");
       return;
     }
     const metric = version.metrics.find((m) => m.key === key);
     setSortDir(metric?.direction === "lower" ? "asc" : "desc");
+  }
+
+  function ariaSort(key: SortKey): "ascending" | "descending" | "none" {
+    return sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none";
   }
 
   function sortIndicator(key: SortKey): string {
@@ -575,6 +676,31 @@ export default function App() {
     setTooltip((tip) => (tip ? { ...tip, x: event.clientX, y: event.clientY } : tip));
   }
 
+  if (isGuidePage) {
+    return (
+      <div className="page leaderboard-page guide-page">
+        <header className="hero leaderboard-hero">
+          <div className="leaderboard-header">
+            <a className="site-brand" href="./">{benchmark.name}</a>
+            <div className="leaderboard-tools">
+              <button
+                type="button"
+                className="theme-toggle"
+                onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+                aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+                title={theme === "dark" ? "Light theme" : "Dark theme"}
+              >
+                {theme === "dark" ? <MoonIcon /> : <SunIcon />}
+              </button>
+            </div>
+          </div>
+        </header>
+        <Guide metrics={version.metrics} episodes={episodeSummary(version.label, derived)} />
+        <footer className="footer"><span>© 2026 unhuman-bench</span></footer>
+      </div>
+    );
+  }
+
   if (showArchive) {
     const archived = benchmark.versions.slice(1);
     return (
@@ -591,7 +717,7 @@ export default function App() {
 
         <header className="hero">
           <h1>
-            {benchmark.name}
+            <a className="site-brand" href="./">{benchmark.name}</a>
             <span className="version">Archive</span>
           </h1>
           <p className="meta">
@@ -612,104 +738,63 @@ export default function App() {
         )}
 
         <footer className="footer">
-          <span>© 2026 unhuman-bench · MIT License</span>
+          <span>© 2026 unhuman-bench</span>
         </footer>
       </div>
     );
   }
 
   return (
-    <div className="page">
-      <button
-        type="button"
-        className="theme-toggle"
-        onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
-        aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-        title={theme === "dark" ? "Light theme" : "Dark theme"}
-      >
-        {theme === "dark" ? <MoonIcon /> : <SunIcon />}
-      </button>
-      <GuideButton onOpen={() => setGuide("episode")} />
-
-      <header className="hero">
-        <h1>
-          {benchmark.name}
-          <span className="version">{version.label}</span>
-        </h1>
+    <div className="page leaderboard-page">
+      <header className="hero leaderboard-hero">
+        <div className="leaderboard-header">
+          <h1><a className="site-brand" href="./">{benchmark.name}</a></h1>
+          <div className="leaderboard-controls">
+            <div className="benchmark-select">
+              <select
+                aria-label="Benchmark version"
+                value={version.id}
+                onChange={(event) => changeSelection({ ...selection, versionId: event.target.value })}
+              >
+                {benchmark.versions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="benchmark-select">
+              <select
+                aria-label="Leaderboard view"
+                value={view}
+                onChange={(event) => changeSelection({ ...selection, view: event.target.value as View })}
+              >
+                {VIEWS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="leaderboard-tools">
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              title={theme === "dark" ? "Light theme" : "Dark theme"}
+            >
+              {theme === "dark" ? <MoonIcon /> : <SunIcon />}
+            </button>
+            <GuideLink href={guideHref()} />
+          </div>
+        </div>
       </header>
 
-      <section className="card">
-        <div className="card-head">
-          <h2>
-            {activeMetricMeta.label} by model
-            <InfoButton label="the bar chart" onOpen={() => setGuide("bar")} />
-          </h2>
-        </div>
-
-        <div className="chips chips-inline" role="tablist" aria-label="Choose a metric">
-          {version.metrics.map((metric) => (
-            <button
-              key={metric.key}
-              type="button"
-              role="tab"
-              aria-selected={metric.key === activeKey}
-              className={`chip ${metric.key === activeKey ? "active" : ""}`}
-              title={metric.description}
-              onClick={() => setActiveMetric(metric.key)}
-            >
-              {metric.label}
-              <span className="chip-dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
-            </button>
-          ))}
-        </div>
-
-        {chartRows.length > 0 ? (
-          <div className="chart">
-            {chartRows.map((d) => {
-              const value = d.rates[activeKey] ?? 0;
-              const quality = activeMetricMeta.direction === "higher" ? value : 1 - value;
-              const width = Math.max(3, (quality / maxQuality) * 100);
-              const rank = ranks.get(d.entry.name) ?? 0;
-              return (
-                <div
-                  className="chart-row"
-                  key={d.entry.name}
-                  onMouseMove={(event) => buildEntryTooltip(event, d)}
-                  onMouseLeave={() => setTooltip(null)}
-                >
-                  <div className="chart-label">
-                    <span className={medalClass(rank)}>{rank}</span>
-                    <span className="chart-name">{d.entry.name}</span>
-                    {previousVersion ? <RankDelta delta={rankDelta(d.entry.name)} /> : null}
-                  </div>
-                  <div className="chart-track">
-                    <div
-                      className="chart-bar"
-                      style={{ width: `${width}%`, background: palette.get(d.entry.name) }}
-                    />
-                  </div>
-                  <div className="chart-value">
-                    {activeMetricMeta.percent === false ? value.toFixed(3) : pct(value)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="empty">All models are hidden. Click one above to show it again.</p>
-        )}
-      </section>
-
-      <section className="card">
-        <div className="card-head">
-          <h2>
-            Positioning
-            <InfoButton label="the positioning plots" onOpen={() => setGuide("positioning")} />
-          </h2>
-        </div>
-
+      {view !== "table" && derived.length > 0 ? (
         <div className="legend">
-          {filtered.map((d) => {
+          {derived.map((d) => {
             const isHidden = hidden.has(d.entry.name);
             return (
               <button
@@ -726,171 +811,201 @@ export default function App() {
           })}
         </div>
 
-        {visible.length > 0 ? (
-          <div className="quad-grid">
-            <QuadrantChart
-              title="Validator space (FAR–FRR)"
-              derived={visible}
-              xKey="far"
-              yKey="frr"
-              xLabel="False Acceptance Rate (FAR)"
-              yLabel="False Rejection Rate (FRR)"
-              zones={VALIDATOR_ZONES}
-              ideal={{ x: 0.03, y: 0.03 }}
-              onHover={(event, d, zone) => buildEntryTooltip(event, d, { label: "Zone", value: zone.label })}
-              onLeave={() => setTooltip(null)}
-            />
-            <QuadrantChart
-              title="Model space (FAR–UADR)"
-              derived={visible}
-              xKey="far"
-              yKey="uadr"
-              xLabel="False Acceptance Rate (FAR)"
-              yLabel="Unassisted Acceptable Delivery Rate (UADR)"
-              zones={FACTORY_ZONES}
-              ideal={{ x: 0.03, y: 0.97 }}
-              onHover={(event, d, zone) => buildEntryTooltip(event, d, { label: "Zone", value: zone.label })}
-              onLeave={() => setTooltip(null)}
-            />
+      ) : null}
+
+      {view === "table" ? (
+        <section className="card">
+          <div className="card-head">
+            <h2>
+              Leaderboard
+              <InfoLink label="the results table" href={guideHref("table")} />
+            </h2>
           </div>
-        ) : (
-          <p className="empty">All models are hidden. Click one above to show it again.</p>
-        )}
-      </section>
 
-      <section className="card">
-        <div className="card-head">
-          <h2>
-            Full results
-            <InfoButton label="the results table" onOpen={() => setGuide("table")} />
-          </h2>
-        </div>
+          {previousVersion ? (
+            <div className="delta-legend">
+              <span>Compared with {previousVersion.label}</span>
+              <span>
+                <span className="delta up">▲</span> improved
+              </span>
+              <span>
+                <span className="delta down">▼</span> declined
+              </span>
+              <span>
+                <span className="delta new">new</span> not in {previousVersion.label}
+              </span>
+            </div>
+          ) : null}
 
-        {previousVersion ? (
-          <div className="delta-legend">
-            <span>
-              <span className="delta up">▲</span> improved
-            </span>
-            <span>
-              <span className="delta down">▼</span> declined
-            </span>
-            <span>
-              <span className="delta new">new</span> not in {previousVersion.label}
-            </span>
-          </div>
-        ) : null}
-
-        <div className="table-wrap">
-          <table className="results-table">
-            <thead>
-              <tr>
-                <th className="col-rank">
-                  <button type="button" onClick={() => toggleSort("rank")}>
-                    Rank <span className="arrow">{sortIndicator("rank")}</span>
-                  </button>
-                </th>
-                <th>
-                  <button type="button" onClick={() => toggleSort("name")}>
-                    Model <span className="arrow">{sortIndicator("name")}</span>
-                  </button>
-                </th>
-                <th className="col-provider">
-                  <button type="button" onClick={() => toggleSort("provider")}>
-                    Provider <span className="arrow">{sortIndicator("provider")}</span>
-                  </button>
-                </th>
-                {version.metrics.map((metric, index) => (
-                  <th
-                    key={metric.key}
-                    className={`col-metric ${index === 0 ? "metric-start" : ""} ${
-                      metric.key === activeKey ? "is-active" : ""
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(metric.key)}
-                      title={`${metric.description ?? metric.label}${metric.formula ? ` (${metric.formula})` : ""}`}
-                    >
-                      {metric.label}
-                      <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
-                      <span className="arrow">{sortIndicator(metric.key)}</span>
+          <div className="table-wrap">
+            <table className="results-table" aria-label={`${benchmark.name} ${version.label} results`}>
+              <thead>
+                <tr>
+                  <th className="col-rank" scope="col" aria-sort={ariaSort("rank")}>
+                    <button type="button" onClick={() => toggleSort("rank")}>
+                      Rank <span className="arrow">{sortIndicator("rank")}</span>
                     </button>
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => {
-                const rank = ranks.get(d.entry.name) ?? 0;
-                return (
-                  <tr key={d.entry.name}>
-                    <td>
-                      <span className="rank-cell">
-                        <span className={medalClass(rank)}>{rank}</span>
-                        {previousVersion ? <RankDelta delta={rankDelta(d.entry.name)} /> : null}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="model-cell">
-                        <span
-                          className="row-dot"
-                          style={{ background: palette.get(d.entry.name) }}
-                          aria-hidden="true"
-                        />
-                        {d.entry.url ? (
-                          <a className="row-name" href={d.entry.url} target="_blank" rel="noreferrer">
-                            {d.entry.name}
-                          </a>
-                        ) : (
-                          <span className="row-name">{d.entry.name}</span>
-                        )}
-                        {d.entry.notes ? <span className="note">{d.entry.notes}</span> : null}
-                      </div>
-                    </td>
-                    <td className="provider-cell">{d.entry.provider}</td>
-                    {version.metrics.map((metric, index) => {
-                      const value = d.rates[metric.key];
-                      const text =
-                        typeof value === "number"
-                          ? metric.percent === false
-                            ? value.toFixed(3)
-                            : pct(value)
-                          : "—";
-                      return (
-                        <td
-                          key={metric.key}
-                          className={`col-metric num ${index === 0 ? "metric-start" : ""} ${
-                            metric.key === activeKey ? "is-active" : ""
-                          }`}
-                          onMouseEnter={(event) => buildCellTooltip(event, d, metric)}
-                          onMouseMove={(event) => moveTooltip(event)}
-                          onMouseLeave={() => setTooltip(null)}
-                        >
-                          {text}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-              {rows.length === 0 ? (
-                <tr>
-                  <td className="no-results" colSpan={version.metrics.length + 3}>
-                    No models to show.
-                  </td>
+                  <th scope="col" aria-sort={ariaSort("name")}>
+                    <button type="button" onClick={() => toggleSort("name")}>
+                      Model <span className="arrow">{sortIndicator("name")}</span>
+                    </button>
+                  </th>
+                  <th className="col-architecture" scope="col" aria-sort={ariaSort("architecture")}>
+                    <button type="button" onClick={() => toggleSort("architecture")}>
+                      Architecture <span className="arrow">{sortIndicator("architecture")}</span>
+                    </button>
+                  </th>
+                  <th className="col-provider" scope="col" aria-sort={ariaSort("provider")}>
+                    <button type="button" onClick={() => toggleSort("provider")}>
+                      Provider <span className="arrow">{sortIndicator("provider")}</span>
+                    </button>
+                  </th>
+                  {version.metrics.map((metric, index) => (
+                    <th
+                      key={metric.key}
+                      scope="col"
+                      aria-sort={ariaSort(metric.key)}
+                      className={`col-metric ${index === 0 ? "metric-start" : ""} ${
+                        metric.key === rankBy ? "is-active" : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(metric.key)}
+                        title={`${metric.description ?? metric.label}${metric.formula ? ` (${metric.formula})` : ""}`}
+                      >
+                        {metric.label}
+                        <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
+                        <span className="arrow">{sortIndicator(metric.key)}</span>
+                      </button>
+                    </th>
+                  ))}
+                  {USAGE_COLUMNS.map((column) => (
+                    <th key={column.key} className="col-usage" scope="col" aria-sort={ariaSort(column.key)}>
+                      <button type="button" onClick={() => toggleSort(column.key)} title={column.description}>
+                        {column.label} <span className="arrow">{sortIndicator(column.key)}</span>
+                      </button>
+                    </th>
+                  ))}
                 </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {rows.map((d) => {
+                  const rank = ranks.get(d.entry.name) ?? 0;
+                  return (
+                    <tr key={d.entry.name}>
+                      <td>
+                        <span className="rank-cell">
+                          <span className={medalClass(rank)}>{rank}</span>
+                          {previousVersion ? <RankDelta delta={rankDelta(d.entry.name)} /> : null}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="model-cell">
+                          <span
+                            className="row-dot"
+                            style={{ background: palette.get(d.entry.name) }}
+                            aria-hidden="true"
+                          />
+                          {d.entry.url ? (
+                            <a className="row-name" href={d.entry.url} target="_blank" rel="noreferrer" title={d.entry.notes}>
+                              {entryIdentity(d.entry).model}
+                            </a>
+                          ) : (
+                            <span className="row-name" title={d.entry.notes}>{entryIdentity(d.entry).model}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="col-architecture">
+                        <a
+                          className="architecture-link"
+                          href={guideHref("architectures")}
+                          title={entryIdentity(d.entry).architecture === "self-test"
+                            ? "Self-test: the model checks its own code"
+                            : entryIdentity(d.entry).architecture === "tester-agent"
+                              ? "Tester-agent: a separate agent writes additional tests"
+                              : entryIdentity(d.entry).architecture}
+                        >
+                          <ArchitectureIcon architecture={entryIdentity(d.entry).architecture} />
+                        </a>
+                      </td>
+                      <td className="col-provider"><ProviderLogo provider={d.entry.provider} /></td>
+                      {version.metrics.map((metric, index) => {
+                        const value = d.rates[metric.key];
+                        return (
+                          <td
+                            key={metric.key}
+                            className={`col-metric num ${index === 0 ? "metric-start" : ""} ${
+                              metric.key === rankBy ? "is-active" : ""
+                            }`}
+                            onMouseEnter={(event) => buildCellTooltip(event, d, metric)}
+                            onMouseMove={(event) => moveTooltip(event)}
+                            onMouseLeave={() => setTooltip(null)}
+                          >
+                            <MetricScore value={value} metric={metric} />
+                          </td>
+                        );
+                      })}
+                      <UsageCells entry={d.entry} />
+                    </tr>
+                  );
+                })}
+                {rows.length === 0 ? (
+                  <tr>
+                    <td className="no-results" colSpan={version.metrics.length + 4 + USAGE_COLUMNS.length}>
+                      No entries available for this version.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+        <section className="card">
+          <div className="card-head">
+            <h2>
+              Positioning
+              <InfoLink label="the positioning plots" href={guideHref("positioning")} />
+            </h2>
+          </div>
+
+          {visible.length > 0 ? (
+            <div className="quad-grid">
+              <QuadrantChart
+                title="Validator space (FAR–FRR)"
+                derived={visible}
+                xKey="far"
+                yKey="frr"
+                xLabel="False Acceptance Rate (FAR)"
+                yLabel="False Rejection Rate (FRR)"
+                zones={VALIDATOR_ZONES}
+                ideal={{ x: 0.03, y: 0.03 }}
+                onHover={(event, d, zone) => buildEntryTooltip(event, d, { label: "Zone", value: zone.label })}
+                onLeave={() => setTooltip(null)}
+              />
+              <QuadrantChart
+                title="Model space (FAR–UADR)"
+                derived={visible}
+                xKey="far"
+                yKey="uadr"
+                xLabel="False Acceptance Rate (FAR)"
+                yLabel="Unassisted Acceptable Delivery Rate (UADR)"
+                zones={FACTORY_ZONES}
+                ideal={{ x: 0.03, y: 0.97 }}
+                onHover={(event, d, zone) => buildEntryTooltip(event, d, { label: "Zone", value: zone.label })}
+                onLeave={() => setTooltip(null)}
+              />
+            </div>
+          ) : (
+            <p className="empty">{derived.length === 0 ? "No entries available for this version." : "All models are hidden. Select a name above to show it again."}</p>
+          )}
+        </section>
+      )}
 
       <footer className="footer">
-        <span>Updated {version.updated}</span>
-        <a className="archive-link" href="#archive">
-          Archive
-        </a>
-        <span>© 2026 unhuman-bench · MIT License</span>
+        <span>© 2026 unhuman-bench</span>
       </footer>
 
       {tooltip ? (
@@ -914,13 +1029,6 @@ export default function App() {
         </div>
       ) : null}
 
-      <Guide
-        open={guide !== null}
-        section={guide ?? "episode"}
-        metrics={version.metrics}
-        episodes={episodeSummary(version.label, derived)}
-        onClose={closeGuide}
-      />
     </div>
   );
 }

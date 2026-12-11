@@ -11,11 +11,14 @@ npm run dev
 ```
 
 Build for production with `npm run build` (outputs to `dist/`).
+The build includes `index.html` for the leaderboard and `guide.html` for the
+standalone guide. Help links open the relevant guide section; the site name
+links back to the home leaderboard.
 
 ## Add or update results
 
 Everything lives in [`src/data/results.json`](src/data/results.json). Each model
-stores only the confusion-matrix counts `TA/FA/FR/TR`; the rates are computed
+stores the confusion-matrix counts `TA/FA/FR/TR`; the rates are computed
 automatically:
 
 | Metric | Formula | Better |
@@ -55,8 +58,13 @@ automatically:
               "name": "Atlas-3",
               "provider": "Example Labs",
               "counts": { "ta": 200, "fa": 2, "fr": 17, "tr": 31 },
+              "usage": {                 // optional totals for all episodes
+                "factorySeconds": 15000,
+                "totalTokens": 750000,
+                "costUsd": 12.50         // omit if dollar cost was not recorded
+              },
               "url": "https://…",        // optional, links the model name
-              "notes": "Open weights"    // optional, shown as a badge
+              "notes": "Open weights"    // optional, shown on model-name hover
             }
           ]
         }
@@ -66,16 +74,30 @@ automatically:
 }
 ```
 
-- **Versions:** this is a single benchmark that grows by adding versions. Order
-  `versions` newest first; the page always shows the latest one and every older
-  version moves automatically to the **Archive** page (`#archive`, linked in the
-  footer). Rank changes (▲/▼/new/flat) compare the latest version against the
-  next older one.
+- **Versions:** order `versions` newest first. The latest opens by default; the
+  **Benchmark version** selector opens any version in the same interactive
+  leaderboard. Rank changes (▲/▼/new/flat) compare the selected version against
+  the next older one. The **Archive** (`#archive`) also links to older versions.
+- **Views:** the table opens first. Choose **Table** or **Positioning** from the view dropdown beside the version selector.
+  Version and view selections are shareable in the URL
+  (for example, `?version=v0.3&view=positioning`) and support browser Back/Forward.
+- Table sorting preserves the overall rank; tied scores share a rank. Model names
+  following `model · architecture` appear in separate table columns.
+- Architectures use distinct icons: one code window for self-test, two connected
+  windows for tester-agent. Hover for the name or select an icon to open the guide.
+- Provider logos appear in their own sortable column, with accessible names and
+  hover labels. Local assets and their source credits live in `public/providers/`.
 - Add a metric by appending to `metrics` if you compute an extra rate; keys
   `uadr`, `cgr`, `far`, and `frr` are derived from `counts` automatically.
-- Click a model in the legend to hide it from the charts.
-- Ties share the same rank. The footer shows the selected version's `updated`
-  date and the MIT license.
+- Click a model in the Positioning legend to hide it from both plots.
+- **Time and cost:** the sortable **Avg. time**, **Avg. tokens**, and **Avg. cost**
+  columns divide recorded totals by the row's episode count. Time is factory
+  runtime, excluding benchmark evaluation; cost is recorded USD. Missing totals
+  show `—`, not zero. Local execution does not imply zero hardware or energy cost.
+- `python3 scripts/import_results.py --release v0.3 --date YYYY-MM-DD` imports
+  counts and usage from `../unhuman-bench-run/results`. It maps `usage.factory_seconds`,
+  `usage.total_tokens`, and optional `usage.cost_usd` to the fields above. A total
+  is included only when every source run records a valid nonnegative value.
 
 ## Deploy
 
