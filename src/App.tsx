@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
 import { Guide, GuideLink, InfoLink } from "./Guide";
 import { ArchitectureIcon } from "./ArchitectureIcon";
+import { entriesForTask, taskIds, usagePerTask, type UsageKey } from "./tasks";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
 const data = dataJson as LeaderboardData;
@@ -15,21 +16,11 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "positioning", label: "Positioning" },
 ];
 
-type UsageKey = "factorySeconds" | "totalTokens" | "costUsd";
 const USAGE_COLUMNS: { key: UsageKey; label: string; description: string }[] = [
-  { key: "factorySeconds", label: "Avg. time", description: "Average factory runtime per episode, excluding benchmark evaluation." },
-  { key: "totalTokens", label: "Avg. tokens", description: "Average prompt and completion tokens per episode." },
-  { key: "costUsd", label: "Avg. cost", description: "Average recorded cost in USD per episode. — means cost was not recorded." },
+  { key: "factorySeconds", label: "Time / task", description: "Average factory runtime per task run, including all its episodes and excluding hidden evaluation." },
+  { key: "totalTokens", label: "Tokens / task", description: "Average prompt and completion tokens per task run, including all its episodes." },
+  { key: "costUsd", label: "Cost / task", description: "Average recorded USD cost per task run, including all its episodes. — means cost was not recorded." },
 ];
-
-function usagePerEpisode(entry: EntryResult, key: UsageKey): number | null {
-  const total = entry.usage?.[key];
-  const { ta, fa, fr, tr } = entry.counts;
-  const episodes = ta + fa + fr + tr;
-  return typeof total === "number" && Number.isFinite(total) && total >= 0 && episodes > 0
-    ? total / episodes
-    : null;
-}
 
 function formatUsage(value: number | null, key: UsageKey): string {
   if (value === null) return "—";
@@ -47,7 +38,7 @@ function formatUsage(value: number | null, key: UsageKey): string {
 
 function UsageCells({ entry }: { entry: EntryResult }) {
   return <>{USAGE_COLUMNS.map(({ key, label, description }) => {
-    const value = usagePerEpisode(entry, key);
+    const value = usagePerTask(entry, key);
     const total = entry.usage?.[key];
     const title = value === null
       ? `${label}: not recorded for all episodes.`
@@ -56,12 +47,14 @@ function UsageCells({ entry }: { entry: EntryResult }) {
   })}</>;
 }
 
-function selectionFromUrl(): { versionId: string; view: View } {
+function selectionFromUrl(): { versionId: string; view: View; taskId: string | null } {
   const params = new URLSearchParams(window.location.search);
   const versions = data.benchmarks[0].versions;
-  const versionId = versions.find((item) => item.id === params.get("version"))?.id ?? versions[0].id;
+  const version = versions.find((item) => item.id === params.get("version")) ?? versions[0];
   const view = VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
-  return { versionId, view };
+  const requestedTask = params.get("task");
+  const taskId = requestedTask && taskIds(version).includes(requestedTask) ? requestedTask : null;
+  return { versionId: version.id, view, taskId };
 }
 
 function entryIdentity(entry: EntryResult) {
@@ -73,13 +66,13 @@ const PROVIDER_LOGOS: Record<string, string> = {
   Meta: "./providers/meta.svg",
   NVIDIA: "./providers/nvidia.svg",
   "Alibaba (Qwen)": "./providers/qwen.svg",
-  "Thinking Machines": "./providers/thinking-machines.png",
+  "Thinking Machines": "./providers/thinking-machines-wordmark.jpg",
 };
 
 function ProviderLogo({ provider }: { provider: string }) {
   const src = PROVIDER_LOGOS[provider];
   return src
-    ? <img className="provider-logo" src={src} alt={provider} title={provider} width="28" height="28" />
+    ? <img className={`provider-logo${provider === "Thinking Machines" ? " provider-wordmark" : ""}`} src={src} alt={provider} title={provider} width={provider === "Thinking Machines" ? 76 : 26} height="28" />
     : <span>{provider}</span>;
 }
 
@@ -483,12 +476,17 @@ export default function App() {
   const version = benchmark.versions[versionIndex];
   const previousVersion = benchmark.versions[versionIndex + 1];
   const view = selection.view;
+  const availableTasks = useMemo(() => taskIds(version), [version]);
 
   function changeSelection(next: typeof selection) {
-    if (next.versionId === selection.versionId && next.view === selection.view) return;
+    const nextVersion = benchmark.versions.find((item) => item.id === next.versionId) ?? benchmark.versions[0];
+    next = { ...next, versionId: nextVersion.id, taskId: next.taskId && taskIds(nextVersion).includes(next.taskId) ? next.taskId : null };
+    if (next.versionId === selection.versionId && next.view === selection.view && next.taskId === selection.taskId) return;
     const url = new URL(window.location.href);
     url.searchParams.set("version", next.versionId);
     url.searchParams.set("view", next.view);
+    if (next.taskId) url.searchParams.set("task", next.taskId);
+    else url.searchParams.delete("task");
     window.history.pushState(null, "", url);
     setSelection(next);
     setTooltip(null);
@@ -516,9 +514,9 @@ export default function App() {
     setSortDir("asc");
     setHidden(new Set());
     setTooltip(null);
-  }, [version.id, rankBy]);
+  }, [version.id, selection.taskId, rankBy]);
   const isGuidePage = window.location.pathname.endsWith("/guide.html");
-  const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${section ? `#guide-${section}` : ""}`;
+  const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${selection.taskId ? `&task=${encodeURIComponent(selection.taskId)}` : ""}${section ? `#guide-${section}` : ""}`;
 
   useEffect(() => {
     const redirectLegacyGuide = () => {
@@ -551,7 +549,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  const derived = useMemo(() => version.results.map(derive), [version]);
+  const derived = useMemo(() => entriesForTask(version, selection.taskId).map(derive), [version, selection.taskId]);
 
   const ranks = useMemo(
     () => computeRanks(derived, rankBy, rankMetric.direction),
@@ -563,8 +561,9 @@ export default function App() {
     const prevRankBy = previousVersion.rankBy ?? previousVersion.metrics[0]?.key;
     const prevRankMetric =
       previousVersion.metrics.find((m) => m.key === prevRankBy) ?? previousVersion.metrics[0];
-    return computeRanks(previousVersion.results.map(derive), prevRankBy, prevRankMetric.direction);
-  }, [previousVersion]);
+    const entries = entriesForTask(previousVersion, selection.taskId);
+    return entries.length > 0 ? computeRanks(entries.map(derive), prevRankBy, prevRankMetric.direction) : null;
+  }, [previousVersion, selection.taskId]);
 
   function rankDelta(name: string): number | "new" | null {
     if (!previousRanks) return null;
@@ -592,8 +591,8 @@ export default function App() {
       if (sortKey === "provider") return a.entry.provider.localeCompare(b.entry.provider) * dir;
       const usageColumn = USAGE_COLUMNS.find((column) => column.key === sortKey);
       if (usageColumn) {
-        const left = usagePerEpisode(a.entry, usageColumn.key);
-        const right = usagePerEpisode(b.entry, usageColumn.key);
+        const left = usagePerTask(a.entry, usageColumn.key);
+        const right = usagePerTask(b.entry, usageColumn.key);
         if (left === null) return right === null ? 0 : 1;
         if (right === null) return -1;
         return (left - right) * dir;
@@ -695,7 +694,7 @@ export default function App() {
             </div>
           </div>
         </header>
-        <Guide metrics={version.metrics} episodes={episodeSummary(version.label, derived)} />
+        <Guide metrics={version.metrics} episodes={episodeSummary(selection.taskId ?? version.label, derived)} />
         <footer className="footer"><span>© 2026 unhuman-bench</span></footer>
       </div>
     );
@@ -763,6 +762,18 @@ export default function App() {
                 ))}
               </select>
             </div>
+            {availableTasks.length > 0 ? (
+              <div className="benchmark-select task-select">
+                <select
+                  aria-label="Task"
+                  value={selection.taskId ?? ""}
+                  onChange={(event) => changeSelection({ ...selection, taskId: event.target.value || null })}
+                >
+                  <option value="">All tasks</option>
+                  {availableTasks.map((taskId) => <option key={taskId} value={taskId}>{taskId}</option>)}
+                </select>
+              </div>
+            ) : null}
             <div className="benchmark-select">
               <select
                 aria-label="Leaderboard view"
@@ -822,7 +833,7 @@ export default function App() {
             </h2>
           </div>
 
-          {previousVersion ? (
+          {previousVersion && previousRanks ? (
             <div className="delta-legend">
               <span>Compared with {previousVersion.label}</span>
               <span>
@@ -838,7 +849,7 @@ export default function App() {
           ) : null}
 
           <div className="table-wrap">
-            <table className="results-table" aria-label={`${benchmark.name} ${version.label} results`}>
+            <table className="results-table" aria-label={`${benchmark.name} ${version.label}${selection.taskId ? ` · ${selection.taskId}` : ""} results`}>
               <thead>
                 <tr>
                   <th className="col-rank" scope="col" aria-sort={ariaSort("rank")}>
@@ -898,7 +909,7 @@ export default function App() {
                       <td>
                         <span className="rank-cell">
                           <span className={medalClass(rank)}>{rank}</span>
-                          {previousVersion ? <RankDelta delta={rankDelta(d.entry.name)} /> : null}
+                          {previousRanks ? <RankDelta delta={rankDelta(d.entry.name)} /> : null}
                         </span>
                       </td>
                       <td>

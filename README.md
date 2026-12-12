@@ -63,6 +63,7 @@ automatically:
                 "totalTokens": 750000,
                 "costUsd": 12.50         // omit if dollar cost was not recorded
               },
+              "taskRuns": 50,            // denominator for per-task usage averages
               "url": "https://…",        // optional, links the model name
               "notes": "Open weights"    // optional, shown on model-name hover
             }
@@ -90,14 +91,20 @@ automatically:
 - Add a metric by appending to `metrics` if you compute an extra rate; keys
   `uadr`, `cgr`, `far`, and `frr` are derived from `counts` automatically.
 - Click a model in the Positioning legend to hide it from both plots.
-- **Time and cost:** the sortable **Avg. time**, **Avg. tokens**, and **Avg. cost**
-  columns divide recorded totals by the row's episode count. Time is factory
+- **Tasks:** choose an individual scenario in the task selector. Metrics, counts,
+  ranks, usage, and positioning update together. URLs include `task=<scenario-id>`;
+  unknown task IDs fall back to All tasks. Models missing that task are omitted.
+- **Time and cost:** the sortable **Time / task**, **Tokens / task**, and **Cost / task**
+  columns divide recorded totals by `taskRuns`, including all episodes in each run.
+  Selecting one task uses its `runs` count (seeds) instead. Time is factory
   runtime, excluding benchmark evaluation; cost is recorded USD. Missing totals
   show `—`, not zero. Local execution does not imply zero hardware or energy cost.
 - `python3 scripts/import_results.py --release v0.3 --date YYYY-MM-DD` imports
   counts and usage from `../unhuman-bench-run/results`. It maps `usage.factory_seconds`,
   `usage.total_tokens`, and optional `usage.cost_usd` to the fields above. A total
   is included only when every source run records a valid nonnegative value.
+  Each entry also includes `tasks`: scenario `id`, `runs`, pooled `counts`, and
+  `usage` totals. Overall scores and totals are unchanged by this breakdown.
 
 ## Deploy
 

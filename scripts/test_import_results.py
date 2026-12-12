@@ -1,7 +1,7 @@
 """Run with: python3 -m unittest discover -s scripts -p 'test_*.py'."""
 import unittest
 
-from import_results import aggregate_usage
+from import_results import aggregate_tasks, aggregate_usage
 
 
 class UsageAggregationTests(unittest.TestCase):
@@ -29,6 +29,22 @@ class UsageAggregationTests(unittest.TestCase):
     def test_missing_usage_does_not_become_zero(self):
         self.assertEqual(aggregate_usage([{}]), {})
         self.assertEqual(aggregate_usage([]), {})
+
+    def test_tasks_pool_seeds_without_mixing_scenarios(self):
+        runs = [
+            {"scenario": "task-b", "metrics": {"TA": 2, "TR": 3}, "usage": {"factory_seconds": 10, "cost_usd": 0}},
+            {"scenario": "task-a", "metrics": {"TA": 1, "FA": 4}, "usage": {"factory_seconds": 20}},
+            {"scenario": "task-b", "metrics": {"TA": 3, "FR": 2}, "usage": {"factory_seconds": 30, "cost_usd": 2}},
+        ]
+        tasks = aggregate_tasks(runs)
+        self.assertEqual([task["id"] for task in tasks], ["task-a", "task-b"])
+        self.assertEqual(tasks[0]["counts"], {"ta": 1, "fa": 4, "fr": 0, "tr": 0})
+        self.assertNotIn("costUsd", tasks[0]["usage"])
+        self.assertEqual(tasks[1], {
+            "id": "task-b", "runs": 2,
+            "counts": {"ta": 5, "fa": 0, "fr": 2, "tr": 3},
+            "usage": {"factorySeconds": 40, "costUsd": 2},
+        })
 
 
 if __name__ == "__main__":

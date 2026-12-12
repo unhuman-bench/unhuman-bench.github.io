@@ -727,10 +727,32 @@ thead th.col-provider button {
 
 .provider-logo {
   display: block;
-  width: 28px;
+  width: 26px;
   height: 28px;
   margin: 0 auto;
   object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.9;
+}
+
+.provider-logo.provider-wordmark {
+  width: 76px;
+  height: 34px;
+  filter: grayscale(1) invert(1) brightness(2);
+  mix-blend-mode: screen;
+}
+
+td.col-provider {
+  padding-inline: 8px;
+}
+
+:root[data-theme="light"] .provider-logo {
+  filter: brightness(0);
+}
+
+:root[data-theme="light"] .provider-logo.provider-wordmark {
+  filter: grayscale(1) invert(1) brightness(2) invert(1);
+  mix-blend-mode: multiply;
 }
 
 .col-architecture {
@@ -850,7 +872,11 @@ thead th.col-usage button {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  min-width: 80px;
+  min-width: 68px;
+}
+
+.leaderboard-page .results-table .model-cell {
+  flex-wrap: nowrap;
 }
 
 .metric-track {

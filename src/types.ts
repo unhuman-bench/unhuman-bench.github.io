@@ -24,16 +24,29 @@ export interface Counts {
   tr: number;
 }
 
+/** Totals covering every episode in a row or task; omitted fields were not recorded. */
+export interface UsageTotals {
+  factorySeconds?: number;
+  totalTokens?: number;
+  costUsd?: number;
+}
+
+export interface TaskResult {
+  /** Scenario identifier from the benchmark runner. */
+  id: string;
+  /** Number of independent runs (seeds) of this task. */
+  runs: number;
+  counts: Counts;
+  usage?: UsageTotals;
+}
+
 export interface EntryResult {
   name: string;
   provider: string;
   counts: Counts;
-  /** Totals covering every episode in this row; omitted fields were not recorded. */
-  usage?: {
-    factorySeconds?: number;
-    totalTokens?: number;
-    costUsd?: number;
-  };
+  usage?: UsageTotals;
+  taskRuns?: number;
+  tasks?: TaskResult[];
   url?: string;
   notes?: string;
 }

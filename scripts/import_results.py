@@ -43,6 +43,25 @@ def aggregate_usage(runs):
             totals[target] = round(total, 3) if source == "factory_seconds" else total
     return totals
 
+
+def aggregate_tasks(runs):
+    """Pool each scenario's seeds, retaining task-level counts and measured usage."""
+    tasks = collections.defaultdict(list)
+    for run in runs:
+        tasks[run["scenario"]].append(run)
+    return [
+        {
+            "id": task_id,
+            "runs": len(task_runs),
+            "counts": {
+                key.lower(): sum(run["metrics"].get(key) or 0 for run in task_runs)
+                for key in ("TA", "FA", "FR", "TR")
+            },
+            "usage": aggregate_usage(task_runs),
+        }
+        for task_id, task_runs in sorted(tasks.items())
+    ]
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("results", nargs="?", default=str(SITE.parent / "unhuman-bench-run" / "results"))
@@ -57,7 +76,7 @@ def main():
         if d.get("provider") == "scripted":
             continue
         key = (d["model"], d["architecture"])
-        usage_runs[key].append({"usage": d.get("usage", {})})
+        usage_runs[key].append({"usage": d.get("usage", {}), "scenario": d["scenario"], "metrics": d["metrics"]})
         m = d["metrics"]
         for k in ("TA", "FA", "FR", "TR"):
             rows[key][k.lower()] += m.get(k) or 0
@@ -73,6 +92,8 @@ def main():
             "provider": d.get("vendor") or d["provider"],
             "counts": {k: c[k] for k in ("ta", "fa", "fr", "tr")},
             "usage": aggregate_usage(usage_runs[(model, arch)]),
+            "taskRuns": len(usage_runs[(model, arch)]),
+            "tasks": aggregate_tasks(usage_runs[(model, arch)]),
             "notes": f"{d.get('model_id') or model} · {len(scen[(model, arch)])} scenarios",
         })
     version = {"id": a.release, "label": a.release, "updated": a.date, "rankBy": "uadr",

@@ -139,10 +139,18 @@ export function Guide({ metrics, episodes }: { metrics: Metric[]; episodes: stri
         </p>
         <h3>Time, tokens, and cost</h3>
         <p>
-          These columns show averages per episode. Time covers the software factory's work and excludes the hidden
+          These columns show averages per task run, including all of that task's episodes. Time covers the software factory's work and excludes the hidden
           evaluation. Tokens include prompt and completion tokens. Cost is the recorded dollar cost in USD.
           A dash means the measurement was not recorded for every episode, not that it was zero.
         </p>
+        <h3>Individual tasks</h3>
+        <p>
+          Choose a task from the task selector to compare models on that scenario. All four metrics, counts, ranks,
+          time, tokens, cost, and positioning plots update to the selected task. A task is one scenario containing a
+          sequence of episodes. If it was run with several seeds, usage is averaged across those runs and scores
+          use the combined episode counts. Models without a result for that task are omitted.
+        </p>
+        <p>Select All tasks to return to the full benchmark. The task selection is included in the page URL.</p>
         <h3>Versions</h3>
         <p>
           The version selector loads results from a particular benchmark release. Rank changes compare that release
