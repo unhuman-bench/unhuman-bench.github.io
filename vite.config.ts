@@ -6,7 +6,7 @@ export default defineConfig({
   base: "./",
   build: {
     rollupOptions: {
-      input: { main: "index.html", guide: "guide.html" },
+      input: { main: "index.html", guide: "guide.html", tasks: "tasks.html", model: "model.html" },
     },
   },
 });

@@ -11,8 +11,9 @@ npm run dev
 ```
 
 Build for production with `npm run build` (outputs to `dist/`).
-The build includes `index.html` for the leaderboard and `guide.html` for the
-standalone guide. Help links open the relevant guide section; the site name
+The build includes `index.html` for the leaderboard, `guide.html` for the
+standalone guide, `tasks.html` for the task explorer, and `model.html` for model
+results across tasks. Help links open the relevant guide section; the site name
 links back to the home leaderboard.
 
 ## Add or update results
@@ -84,6 +85,13 @@ automatically:
   (for example, `?version=v0.3&view=positioning`) and support browser Back/Forward.
 - Table sorting preserves the overall rank; tied scores share a rank. Model names
   following `model · architecture` appear in separate table columns.
+- **Comparison controls:** Models selects which models appear (including their
+  available architectures); Metrics selects UADR, CGR, FAR, FRR, time, tokens,
+  and/or cost columns. Choosing one metric sorts by its preferred direction.
+  Rank continues to show the benchmark's UADR rank across all models for the
+  selected task. Repeated `models` and `metrics` URL parameters preserve choices
+  across task changes, refresh, and Back/Forward. Missing parameters mean all
+  options; an empty parameter means none. Model choices also filter positioning.
 - Architectures use distinct icons: one code window for self-test, two connected
   windows for tester-agent. Hover for the name or select an icon to open the guide.
 - Provider logos appear in their own sortable column, with accessible names and
@@ -105,6 +113,72 @@ automatically:
   is included only when every source run records a valid nonnegative value.
   Each entry also includes `tasks`: scenario `id`, `runs`, pooled `counts`, and
   `usage` totals. Overall scores and totals are unchanged by this breakdown.
+
+## Task source files and model answers
+
+The **Tasks** link opens the task catalog. Each task has its contract and episode
+specifications, a folder tree with all published source files, and model answers
+with submitted code, generated tests, gate output, and full execution records.
+Every leaderboard model name opens its model page, where task and architecture
+selectors keep the model in context. Task switches reset the episode and file,
+while retaining the model, architecture, and available provider/seed. Missing
+runs show an empty state. Model/seed, episode, and file selections
+can be shared in a URL. Only the requested task and run are fetched.
+
+Regenerate the static explorer data from local folders (Python 3.11+):
+
+```bash
+python3 scripts/import_tasks.py --release v0.3 \
+  --tasks ../unhuman-bench \
+  --results ../unhuman-bench-run/results
+```
+
+`--tasks` and `--results` are repeatable to combine folders. Task inputs can be a
+dataset root, release folder, `scenarios/`, or an individual folder containing
+`scenario.toml`. Results follow
+`v<release>/<task>/<provider>/<model>/<architecture>/seed*.json`. Identical copies
+are deduplicated; conflicting tasks/runs fail the import. Scripted reference
+factories are excluded, matching the main leaderboard.
+
+Generated data lives in `public/tasks/<version>/`: a small `catalog.json`, a
+`<task>/task.json` with source files and run summaries, and separate raw run JSON
+files. Commit this generated directory with site changes. Production builds
+need only this repository; visitors never need access to the original folders.
+Re-run `scripts/import_results.py` as well when updating leaderboard results.
+
+The importer includes regular text source files inside task folders, including
+the reference solutions and oracle tests from the published dataset. Hidden
+files, caches, and symbolic links are excluded. Model answers display the
+recorded `trace.final_code`; the runner does not save a full chat transcript.
+Time and tokens are shown for the complete task run and each episode separately.
+USD cost is shown only when recorded, otherwise `—`.
+
+Answers show a connected timeline of the saved attempts, changed files, release
+checks, factory decision, and independent benchmark evaluation. No intermediate
+thoughts or timestamps are inferred. The current runs contain no thinking
+transcript; if a future imported episode includes `trace.thinking` as a string,
+its text appears in the timeline with original line breaks.
+
+Answer files use a unified diff with added/removed line counts and old/new line
+numbers. The baseline is the starter code for the first episode, then the last
+accepted candidate, matching the runner's release policy. Rejected candidates
+do not become baselines. The editable-file manifest identifies deletions;
+unchanged files are excluded from the list. Timeline file links open the final
+episode diff. Intermediate attempt snapshots are not present in these records.
+Users can copy or download a unified patch for the selected file.
+
+Each release has its own `public/tasks/<version>/` folder. Importing another
+release leaves existing versions available. Also import that release into
+`src/data/results.json` to list it in the site's version selector. Switching
+versions selects that release's task catalog, source files, and recorded answers;
+scores reflect that release's measurements.
+
+The refresh icon reloads the current page through a fresh document URL. Vite's
+content-hashed JS/CSS loads the current build; task data and provider images get
+a fresh query token, and data fetches bypass the browser cache. The token stays
+in session storage for subsequent navigation. Current selections and theme are
+preserved. Without an explicit refresh, task data requests revalidate cached
+responses normally.
 
 ## Deploy
 

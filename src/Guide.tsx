@@ -129,6 +129,11 @@ export function Guide({ metrics, episodes }: { metrics: Metric[]; episodes: stri
       <section id="guide-table">
         <h2>Reading the table</h2>
         <p>
+          Use Models to choose which models to compare, and Metrics to choose the score or usage columns you
+          want to see. Both architectures are included for each selected model when available. Selecting a
+          single metric sorts by that metric. Your choices stay in the URL and carry across tasks.
+        </p>
+        <p>
           Click a column heading to sort. Sorting does not change the overall rank; tied scores share a rank.
           The arrows beside metric names indicate which direction is better. Each small bar shows the printed
           percentage on a fixed 0–100% scale, so shorter bars are better for FAR and FRR.
@@ -151,6 +156,19 @@ export function Guide({ metrics, episodes }: { metrics: Metric[]; episodes: stri
           use the combined episode counts. Models without a result for that task are omitted.
         </p>
         <p>Select All tasks to return to the full benchmark. The task selection is included in the page URL.</p>
+        <p>
+          Open Tasks to browse the contract, episode specifications, and source folders. Click any model name
+          to open its results page and switch tasks or architectures. Model answers include time and
+          tokens for both the complete task run and each episode, plus recorded tests and downloadable files.
+          Reference solutions and oracle tests are available in Files; models did not see these during evaluation.
+        </p>
+        <p>
+          The answer summary describes whether correct or incorrect code was accepted or rejected.
+          File changes show additions and deletions against the starter code or the last accepted episode.
+          Select a file in the timeline to open its final episode diff.
+          Open Episode details &amp; tests for the recorded reasoning, test failures, and timing breakdowns.
+          The refresh icon beside the theme control loads the latest website and results while keeping your selection.
+        </p>
         <h3>Versions</h3>
         <p>
           The version selector loads results from a particular benchmark release. Rank changes compare that release

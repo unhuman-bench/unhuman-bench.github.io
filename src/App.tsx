@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
+import { ComparisonPicker } from "./ComparisonPicker";
+import { readComparison, writeComparison } from "./comparison";
 import { Guide, GuideLink, InfoLink } from "./Guide";
+import { RefreshButton } from "./RefreshButton";
+import { USAGE_COLUMNS, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
 import { ArchitectureIcon } from "./ArchitectureIcon";
 import { entriesForTask, taskIds, usagePerTask, type UsageKey } from "./tasks";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
 const data = dataJson as LeaderboardData;
+const TaskExplorer = lazy(() => import("./TaskExplorer"));
 
 type SortDir = "asc" | "desc";
 type SortKey = "rank" | "name" | "provider" | "architecture" | (string & {});
@@ -16,28 +21,8 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "positioning", label: "Positioning" },
 ];
 
-const USAGE_COLUMNS: { key: UsageKey; label: string; description: string }[] = [
-  { key: "factorySeconds", label: "Time / task", description: "Average factory runtime per task run, including all its episodes and excluding hidden evaluation." },
-  { key: "totalTokens", label: "Tokens / task", description: "Average prompt and completion tokens per task run, including all its episodes." },
-  { key: "costUsd", label: "Cost / task", description: "Average recorded USD cost per task run, including all its episodes. — means cost was not recorded." },
-];
-
-function formatUsage(value: number | null, key: UsageKey): string {
-  if (value === null) return "—";
-  if (key === "factorySeconds") {
-    if (value < 60) return `${value.toFixed(1)}s`;
-    if (value < 3600) return `${(value / 60).toFixed(1)}m`;
-    return `${(value / 3600).toFixed(1)}h`;
-  }
-  if (key === "costUsd") {
-    if (value > 0 && value < 0.0001) return "<$0.0001";
-    return value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  }
-  return value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
-}
-
-function UsageCells({ entry }: { entry: EntryResult }) {
-  return <>{USAGE_COLUMNS.map(({ key, label, description }) => {
+function UsageCells({ entry, columns = USAGE_COLUMNS }: { entry: EntryResult; columns?: typeof USAGE_COLUMNS }) {
+  return <>{columns.map(({ key, label, description }) => {
     const value = usagePerTask(entry, key);
     const total = entry.usage?.[key];
     const title = value === null
@@ -47,33 +32,22 @@ function UsageCells({ entry }: { entry: EntryResult }) {
   })}</>;
 }
 
-function selectionFromUrl(): { versionId: string; view: View; taskId: string | null } {
+function selectionFromUrl(): { versionId: string; view: View; taskId: string | null; models: string[] | null; metrics: string[] | null } {
   const params = new URLSearchParams(window.location.search);
   const versions = data.benchmarks[0].versions;
   const version = versions.find((item) => item.id === params.get("version")) ?? versions[0];
   const view = VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
   const requestedTask = params.get("task");
   const taskId = requestedTask && taskIds(version).includes(requestedTask) ? requestedTask : null;
-  return { versionId: version.id, view, taskId };
+  return { versionId: version.id, view, taskId,
+    models: readComparison(params, "models", version.results.map((entry) => entryIdentity(entry).model)),
+    metrics: readComparison(params, "metrics", [...version.metrics.map((metric) => metric.key), ...USAGE_COLUMNS.map((column) => column.key)]),
+  };
 }
 
 function entryIdentity(entry: EntryResult) {
   const [model, ...architecture] = entry.name.split(" · ");
   return { model, architecture: architecture.join(" · ") || "—" };
-}
-
-const PROVIDER_LOGOS: Record<string, string> = {
-  Meta: "./providers/meta.svg",
-  NVIDIA: "./providers/nvidia.svg",
-  "Alibaba (Qwen)": "./providers/qwen.svg",
-  "Thinking Machines": "./providers/thinking-machines-wordmark.jpg",
-};
-
-function ProviderLogo({ provider }: { provider: string }) {
-  const src = PROVIDER_LOGOS[provider];
-  return src
-    ? <img className={`provider-logo${provider === "Thinking Machines" ? " provider-wordmark" : ""}`} src={src} alt={provider} title={provider} width={provider === "Thinking Machines" ? 76 : 26} height="28" />
-    : <span>{provider}</span>;
 }
 
 type Zone = {
@@ -138,22 +112,6 @@ const FACTORY_ZONES: Zone[] = [
   { x: "high", y: "low", label: "Unreliable", tone: "bad" },
 ];
 
-function derive(entry: EntryResult): Derived {
-  const { ta, fa, fr, tr } = entry.counts;
-  const n = ta + fa + fr + tr;
-  const farDen = fa + tr;
-  const frrDen = ta + fr;
-  return {
-    entry,
-    rates: {
-      cgr: n ? (ta + fr) / n : 0,
-      far: farDen ? fa / farDen : 0,
-      frr: frrDen ? fr / frrDen : 0,
-      uadr: n ? ta / n : 0,
-    },
-  };
-}
-
 function computeRanks(list: Derived[], key: string, direction: Direction): Map<string, number> {
   const sorted = [...list].sort((a, b) =>
     direction === "higher"
@@ -186,20 +144,6 @@ function pct(value: number): string {
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
-}
-
-function MetricScore({ value, metric }: { value: number | undefined; metric: Metric }) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return <>—</>;
-  if (metric.percent === false) return <>{value.toFixed(3)}</>;
-
-  return (
-    <div className="metric-score">
-      <span>{pct(value)}</span>
-      <div className="metric-track" aria-hidden="true">
-        <div className="metric-fill" style={{ width: `${clamp01(value) * 100}%` }} />
-      </div>
-    </div>
-  );
 }
 
 function zoneFor(d: Derived, xKey: string, yKey: string, zones: Zone[]): Zone {
@@ -431,11 +375,6 @@ function ArchiveCard({ version }: { version: BenchmarkVersion }) {
                   </td>
                   <td>
                     <div className="model-cell">
-                      <span
-                        className="row-dot"
-                        style={{ background: palette.get(d.entry.name) }}
-                        aria-hidden="true"
-                      />
                       {d.entry.url ? (
                         <a className="row-name" href={d.entry.url} target="_blank" rel="noreferrer">
                           {d.entry.name}
@@ -477,16 +416,26 @@ export default function App() {
   const previousVersion = benchmark.versions[versionIndex + 1];
   const view = selection.view;
   const availableTasks = useMemo(() => taskIds(version), [version]);
+  const modelOptions = [...new Set(version.results.map((entry) => entryIdentity(entry).model))].sort().map((name) => ({ id: name, label: name }));
+  const metricOptions = [
+    ...version.metrics.map((metric) => ({ id: metric.key, label: metric.label, description: metric.description })),
+    ...USAGE_COLUMNS.map((column) => ({ id: column.key, label: column.label, description: column.description })),
+  ];
+  const displayedMetrics = version.metrics.filter((metric) => selection.metrics === null || selection.metrics.includes(metric.key));
+  const displayedUsage = USAGE_COLUMNS.filter((column) => selection.metrics === null || selection.metrics.includes(column.key));
+
 
   function changeSelection(next: typeof selection) {
     const nextVersion = benchmark.versions.find((item) => item.id === next.versionId) ?? benchmark.versions[0];
     next = { ...next, versionId: nextVersion.id, taskId: next.taskId && taskIds(nextVersion).includes(next.taskId) ? next.taskId : null };
-    if (next.versionId === selection.versionId && next.view === selection.view && next.taskId === selection.taskId) return;
+    if (JSON.stringify(next) === JSON.stringify(selection)) return;
     const url = new URL(window.location.href);
     url.searchParams.set("version", next.versionId);
     url.searchParams.set("view", next.view);
     if (next.taskId) url.searchParams.set("task", next.taskId);
     else url.searchParams.delete("task");
+    writeComparison(url.searchParams, "models", next.models);
+    writeComparison(url.searchParams, "metrics", next.metrics);
     window.history.pushState(null, "", url);
     setSelection(next);
     setTooltip(null);
@@ -573,14 +522,25 @@ export default function App() {
     return before - now;
   }
 
+  const compared = useMemo(() => derived.filter((d) => selection.models === null || selection.models.includes(entryIdentity(d.entry).model)), [derived, selection.models]);
   const visible = useMemo(
-    () => derived.filter((d) => !hidden.has(d.entry.name)),
-    [derived, hidden],
+    () => compared.filter((d) => !hidden.has(d.entry.name)),
+    [compared, hidden],
   );
+  const metricSelectionKey = JSON.stringify(selection.metrics);
+  useEffect(() => {
+    if (selection.metrics === null) return;
+    const keys = [...version.metrics.map((metric) => metric.key), ...USAGE_COLUMNS.map((column) => column.key)].filter((key) => selection.metrics!.includes(key));
+    if (keys.length === 1 || (keys.length > 0 && !["rank", "name", "provider", "architecture", ...keys].includes(sortKey))) {
+      const key = keys[0];
+      setSortKey(key);
+      setSortDir(version.metrics.find((metric) => metric.key === key)?.direction === "higher" ? "desc" : "asc");
+    }
+  }, [metricSelectionKey, version.id, selection.taskId]);
 
   const rows = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
-    return [...derived].sort((a, b) => {
+    return [...compared].sort((a, b) => {
       if (sortKey === "rank") {
         return ((ranks.get(a.entry.name) ?? Infinity) - (ranks.get(b.entry.name) ?? Infinity)) * dir;
       }
@@ -599,7 +559,7 @@ export default function App() {
       }
       return ((a.rates[sortKey] ?? -Infinity) - (b.rates[sortKey] ?? -Infinity)) * dir;
     });
-  }, [derived, sortKey, sortDir, ranks]);
+  }, [compared, sortKey, sortDir, ranks]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
@@ -675,6 +635,19 @@ export default function App() {
     setTooltip((tip) => (tip ? { ...tip, x: event.clientX, y: event.clientY } : tip));
   }
 
+  if (/\/(tasks|model)\.html$/.test(window.location.pathname)) {
+    return <Suspense fallback={<p className="page" role="status">Loading tasks…</p>}>
+      <TaskExplorer benchmark={benchmark} themeControl={
+        <button type="button" className="theme-toggle"
+          onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          title={theme === "dark" ? "Light theme" : "Dark theme"}>
+          {theme === "dark" ? <MoonIcon /> : <SunIcon />}
+        </button>
+      } />
+    </Suspense>;
+  }
+
   if (isGuidePage) {
     return (
       <div className="page leaderboard-page guide-page">
@@ -682,6 +655,7 @@ export default function App() {
           <div className="leaderboard-header">
             <a className="site-brand" href="./">{benchmark.name}</a>
             <div className="leaderboard-tools">
+              <RefreshButton />
               <button
                 type="button"
                 className="theme-toggle"
@@ -787,8 +761,10 @@ export default function App() {
                 ))}
               </select>
             </div>
+            <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}${selection.taskId ? `&task=${encodeURIComponent(selection.taskId)}` : ""}`}>{selection.taskId ? "Open task" : "Tasks"}</a>
           </div>
           <div className="leaderboard-tools">
+              <RefreshButton />
             <button
               type="button"
               className="theme-toggle"
@@ -805,7 +781,7 @@ export default function App() {
 
       {view !== "table" && derived.length > 0 ? (
         <div className="legend">
-          {derived.map((d) => {
+          {compared.map((d) => {
             const isHidden = hidden.has(d.entry.name);
             return (
               <button
@@ -826,11 +802,15 @@ export default function App() {
 
       {view === "table" ? (
         <section className="card">
-          <div className="card-head">
+          <div className="card-head comparison-head">
             <h2>
-              Leaderboard
+              {selection.taskId ? "Compare models" : "Leaderboard"}
               <InfoLink label="the results table" href={guideHref("table")} />
             </h2>
+            <div className="comparison-controls">
+              <ComparisonPicker label="Models" options={modelOptions} selected={selection.models} onChange={(models) => changeSelection({ ...selection, models })} />
+              <ComparisonPicker label="Metrics" options={metricOptions} selected={selection.metrics} onChange={(metrics) => changeSelection({ ...selection, metrics })} />
+            </div>
           </div>
 
           {previousVersion && previousRanks ? (
@@ -848,13 +828,14 @@ export default function App() {
             </div>
           ) : null}
 
+          {displayedMetrics.length + displayedUsage.length === 0 && <p className="comparison-empty" role="status">Choose a metric above to compare results.</p>}
           <div className="table-wrap">
             <table className="results-table" aria-label={`${benchmark.name} ${version.label}${selection.taskId ? ` · ${selection.taskId}` : ""} results`}>
               <thead>
                 <tr>
                   <th className="col-rank" scope="col" aria-sort={ariaSort("rank")}>
-                    <button type="button" onClick={() => toggleSort("rank")}>
-                      Rank <span className="arrow">{sortIndicator("rank")}</span>
+                    <button type="button" onClick={() => toggleSort("rank")} title={`${rankMetric.label} rank across all models in this task or benchmark`}>
+                      {selection.metrics === null ? "Rank" : `${rankMetric.label} rank`} <span className="arrow">{sortIndicator("rank")}</span>
                     </button>
                   </th>
                   <th scope="col" aria-sort={ariaSort("name")}>
@@ -872,7 +853,7 @@ export default function App() {
                       Provider <span className="arrow">{sortIndicator("provider")}</span>
                     </button>
                   </th>
-                  {version.metrics.map((metric, index) => (
+                  {displayedMetrics.map((metric, index) => (
                     <th
                       key={metric.key}
                       scope="col"
@@ -892,7 +873,7 @@ export default function App() {
                       </button>
                     </th>
                   ))}
-                  {USAGE_COLUMNS.map((column) => (
+                  {displayedUsage.map((column) => (
                     <th key={column.key} className="col-usage" scope="col" aria-sort={ariaSort(column.key)}>
                       <button type="button" onClick={() => toggleSort(column.key)} title={column.description}>
                         {column.label} <span className="arrow">{sortIndicator(column.key)}</span>
@@ -914,18 +895,7 @@ export default function App() {
                       </td>
                       <td>
                         <div className="model-cell">
-                          <span
-                            className="row-dot"
-                            style={{ background: palette.get(d.entry.name) }}
-                            aria-hidden="true"
-                          />
-                          {d.entry.url ? (
-                            <a className="row-name" href={d.entry.url} target="_blank" rel="noreferrer" title={d.entry.notes}>
-                              {entryIdentity(d.entry).model}
-                            </a>
-                          ) : (
-                            <span className="row-name" title={d.entry.notes}>{entryIdentity(d.entry).model}</span>
-                          )}
+                          <a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, ...(selection.taskId ? { task: selection.taskId } : {}), model: entryIdentity(d.entry).model, architecture: entryIdentity(d.entry).architecture })}`} title="View model results and switch tasks">{entryIdentity(d.entry).model}</a>
                         </div>
                       </td>
                       <td className="col-architecture">
@@ -942,7 +912,7 @@ export default function App() {
                         </a>
                       </td>
                       <td className="col-provider"><ProviderLogo provider={d.entry.provider} /></td>
-                      {version.metrics.map((metric, index) => {
+                      {displayedMetrics.map((metric, index) => {
                         const value = d.rates[metric.key];
                         return (
                           <td
@@ -958,14 +928,14 @@ export default function App() {
                           </td>
                         );
                       })}
-                      <UsageCells entry={d.entry} />
+                      <UsageCells entry={d.entry} columns={displayedUsage} />
                     </tr>
                   );
                 })}
                 {rows.length === 0 ? (
                   <tr>
-                    <td className="no-results" colSpan={version.metrics.length + 4 + USAGE_COLUMNS.length}>
-                      No entries available for this version.
+                    <td className="no-results" colSpan={displayedMetrics.length + 4 + displayedUsage.length}>
+                      No selected models have results for this task. Choose models above.
                     </td>
                   </tr>
                 ) : null}
@@ -1010,7 +980,7 @@ export default function App() {
               />
             </div>
           ) : (
-            <p className="empty">{derived.length === 0 ? "No entries available for this version." : "All models are hidden. Select a name above to show it again."}</p>
+            <p className="empty">{derived.length === 0 ? "No selected models have results for this task. Choose models above." : "All models are hidden. Select a name above to show it again."}</p>
           )}
         </section>
       )}
