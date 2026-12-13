@@ -3,6 +3,31 @@
 A small, static leaderboard for benchmark results. Built with Vite + React + TypeScript and
 driven entirely by a JSON file — no backend needed.
 
+## Download and run the benchmark
+
+The site's **Run benchmark** action opens `run.html`, with setup steps and
+commands for a user's own Ollama model or OpenAI-compatible endpoint. **Download**
+serves a versioned ZIP directly from `public/downloads/`. Each bundle contains
+the dataset, runner, evaluator, licenses, setup script and source checksums.
+Users need Python 3.11+ on macOS/Linux (or Windows with WSL), plus their own
+model server. No model weights or recorded runs are bundled.
+
+To rebuild a download from the three sibling source repositories:
+
+```sh
+python3 scripts/build_downloads.py --version v0.3
+python3 -m unittest discover -s scripts -p 'test_*.py'
+npm run build
+```
+
+Use `--sources /path/to/parent` if the dataset, build and run repositories live
+elsewhere. The packager includes only tracked files in its explicit allowlist,
+checks every scenario against the pinned release hash, and updates
+`src/data/downloads.json`. Commit the ZIP, checksum and metadata together.
+Future versions need their own bundle; unavailable downloads are not offered.
+This packages working-tree source snapshots, identified by file hashes rather
+than claiming they are unchanged Git commits. No deployment happens here.
+
 ## Run locally
 
 ```bash

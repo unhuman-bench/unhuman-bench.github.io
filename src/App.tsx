@@ -1,4 +1,5 @@
 import { ViewSelector, SITE_VIEWS, type SiteView } from "./ViewSelector";
+import { BenchmarkActions } from "./BenchmarkDownload";
 import { Filters } from "./Filters";
 import { SiteBrand } from "./SiteBrand";
 import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
@@ -15,6 +16,7 @@ import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric 
 const data = dataJson as LeaderboardData;
 const TaskExplorer = lazy(() => import("./TaskExplorer"));
 const TaskCatalog = lazy(() => import("./TaskCatalog"));
+const RunBenchmark = lazy(() => import("./RunBenchmark"));
 const ModelComparison = lazy(() => import("./TaskComparison").then((module) => ({ default: module.TaskComparison })));
 
 type SortDir = "asc" | "desc";
@@ -486,6 +488,7 @@ export default function App() {
     setTooltip(null);
   }, [version.id, taskSelectionKey, rankBy]);
   const isGuidePage = window.location.pathname.endsWith("/guide.html");
+  const isRunPage = window.location.pathname.endsWith("/run.html");
   const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${selectedTaskId ? `&task=${encodeURIComponent(selectedTaskId)}` : ""}${section ? `#guide-${section}` : ""}`;
 
   useEffect(() => {
@@ -748,7 +751,10 @@ export default function App() {
                 ))}
               </select>
             </div>
-            <ViewSelector value={view} onChange={(view) => changeSelection({ ...selection, view })} />
+            <ViewSelector value={view} onChange={(view) => {
+              if (isRunPage) window.location.href = `./?${new URLSearchParams({ version: version.id, view })}`;
+              else changeSelection({ ...selection, view });
+            }} />
             {view !== "tasks" && selectedTaskId && <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}&task=${encodeURIComponent(selectedTaskId)}`}>Open task</a>}
           </div>
           <div className="leaderboard-tools">
@@ -767,7 +773,8 @@ export default function App() {
         </div>
       </header>
 
-      {view === "tasks" ? <Suspense fallback={<p role="status">Loading tasks…</p>}><TaskCatalog versionId={version.id} /></Suspense> : view === "table" ? (
+      {!isRunPage && <BenchmarkActions versionId={version.id} />}
+      {isRunPage ? <Suspense fallback={<p role="status">Loading run instructions…</p>}><RunBenchmark key={version.id} version={version} /></Suspense> : view === "tasks" ? <Suspense fallback={<p role="status">Loading tasks…</p>}><TaskCatalog versionId={version.id} /></Suspense> : view === "table" ? (
         <section className="card">
           <div className="card-head comparison-head">
             <h2>
