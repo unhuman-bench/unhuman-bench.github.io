@@ -1094,11 +1094,27 @@ tbody tr:hover td.col-metric.is-active {
 }
 
 .site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
   color: var(--text);
   text-decoration: none;
   font-size: clamp(1.9rem, 3.6vw, 2.6rem);
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.site-logo {
+  display: block;
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: invert(1);
+}
+
+:root[data-theme="light"] .site-logo {
+  filter: none;
 }
 
 h1 .site-brand {
@@ -1222,7 +1238,7 @@ h1 .site-brand {
 @media (max-width: 420px) { .leaderboard-header h1 .site-brand { font-size: 1.2rem; } .leaderboard-header { gap: 8px; } .leaderboard-tools { gap: 5px; } .refresh-site { width: 30px; } }
 
 .comparison-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.comparison-controls { display: flex; gap: 8px; }
+.comparison-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .comparison-picker { position: relative; font-size: .82rem; }
 .comparison-picker > summary { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); cursor: pointer; list-style: none; }
 .comparison-picker > summary::-webkit-details-marker { display: none; }
@@ -1233,13 +1249,57 @@ h1 .site-brand {
 .comparison-options > label { display: flex; align-items: center; gap: 10px; padding: 9px 8px; cursor: pointer; border-radius: 4px; overflow-wrap: anywhere; }
 .comparison-options > label:hover { background: var(--accent-soft); }
 .comparison-options input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; flex-shrink: 0; }
+.comparison-options { max-height: min(520px, 65vh); overflow-y: auto; }
+.comparison-options.has-colors { max-width: min(440px, calc(100vw - 64px)); max-height: min(520px, 65vh); overflow-y: auto; }
+.comparison-color { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 .comparison-actions { display: flex; justify-content: space-between; gap: 16px; padding: 6px 8px 10px; margin-bottom: 3px; border-bottom: 1px solid var(--border); }
 .comparison-actions button { padding: 0; border: 0; background: transparent; font: inherit; font-size: .75rem; color: var(--accent); cursor: pointer; }
 .comparison-empty { color: var(--muted); font-size: .85rem; margin: 0 0 16px; }
+.filters { position: relative; margin-left: auto; font-size: .82rem; }
+.filters-trigger { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.filters-trigger:hover, .filters-trigger[aria-expanded="true"] { border-color: var(--accent); }
+.filters-trigger svg { width: 17px; height: 17px; }
+.filters-trigger circle { fill: var(--card); }
+.filters-popover { position: absolute; top: calc(100% + 8px); right: 0; width: min(380px, calc(100vw - 64px)); max-height: 70vh; overflow-y: auto; z-index: 50; border: 1px solid var(--border-hover); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); }
+.filters-heading { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 600; }
+.filters-heading button { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 400; cursor: pointer; padding: 2px 0; }
+.filters-groups { padding: 4px 12px; }
+.filters-groups .comparison-picker + .comparison-picker { border-top: 1px solid var(--border); }
+.filters-groups .comparison-picker > summary { border: 0; border-radius: 0; padding: 12px 2px; gap: 8px; }
+.filters-groups .comparison-picker > summary > span { margin-left: auto; }
+.filters-groups .comparison-picker[open] > summary svg { transform: rotate(180deg); }
+.filters-groups .comparison-options, .task-comparison .filters-groups .comparison-options { position: static; width: auto; min-width: 0; max-width: none; max-height: 260px; padding: 0 0 8px; border: 0; border-radius: 0; box-shadow: none; }
+.filters-groups .comparison-options > label { padding-inline: 2px; }
+.filters-groups .comparison-actions { position: sticky; top: 0; background: var(--card); padding: 6px 2px 10px; }
+.filters :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.filter-category { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 2px; background: transparent; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.filter-category > span { margin-left: auto; color: var(--muted); font-size: .75rem; }
+.filter-category svg { width: 14px; height: 14px; color: var(--muted); flex-shrink: 0; }
+.comparison-picker[data-open] > .filter-category { color: var(--accent); }
+.filter-options-title { padding: 10px 2px; font-weight: 600; }
+@media (min-width: 700px) and (hover: hover) {
+  .filters-popover { width: 180px; max-height: none; overflow: visible; }
+  .filters-groups .comparison-picker { position: static; }
+  .filters-groups .comparison-options, .task-comparison .filters-groups .comparison-options {
+    position: absolute; top: -1px; right: calc(100% - 1px); left: auto;
+    width: 340px; max-width: 340px; max-height: min(520px, 70vh); padding: 4px 12px 8px;
+    border: 1px solid var(--border-hover); border-radius: 8px 0 8px 8px; box-shadow: var(--shadow);
+  }
+  .filter-category svg { transform: rotate(180deg); }
+}
 .comparison-picker :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 600px) {
+  .leaderboard-controls .benchmark-select { min-width: 0; }
+  .leaderboard-controls .site-view-select { flex: 1; }
+  .benchmark-select select { min-height: 44px; font-size: 16px; }
+  .filters-trigger, .filter-category, .filters-heading button { min-height: 44px; }
+  .comparison-options > label { min-height: 44px; }
+  .comparison-actions button { min-height: 36px; }
+  .filters-groups .comparison-actions { padding-bottom: 4px; }
+}
+@media (max-width: 600px) {
   .comparison-controls { width: 100%; }
-  .comparison-picker { flex: 1; }
+  .comparison-picker { flex: 1 1 120px; }
   .comparison-picker > summary { justify-content: space-between; }
-  .comparison-picker:first-child .comparison-options { left: 0; right: auto; }
+  .comparison-picker:nth-child(odd) .comparison-options { left: 0; right: auto; }
 }

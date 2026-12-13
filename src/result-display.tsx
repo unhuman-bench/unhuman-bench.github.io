@@ -36,7 +36,7 @@ export function ProviderLogo({ provider }: { provider: string }) {
     : <span>{provider}</span>;
 }
 
-export function derive(entry: EntryResult) {
+export function derive(entry: EntryResult): { entry: EntryResult; rates: Record<string, number> } {
   const { ta, fa, fr, tr } = entry.counts;
   const n = ta + fa + fr + tr;
   const farDen = fa + tr;

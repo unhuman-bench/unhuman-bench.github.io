@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readComparison, writeComparison } from '../src/comparison.ts';
+import { comparisonPageHref, readComparison, writeComparison } from '../src/comparison.ts';
 
 test('all options and intentionally empty selections survive URL round trips', () => {
  const params = new URLSearchParams('task=booking-g0001&version=v0.3');
@@ -18,4 +18,20 @@ test('model and metric selections are independent and ignore invalid or repeated
  params.append('models','model-a');params.append('metrics','invalid');
  assert.deepEqual(readComparison(params,'models',['model-a','model-b']),['model-a','model-b']);
  assert.deepEqual(readComparison(params,'metrics',['uadr','costUsd']),['uadr','costUsd']);
+});
+
+test('former comparison-tab links retain task and filter selections in the main comparison view', () => {
+ const old = new URLSearchParams('version=v0.3&tab=compare&task=booking-g0001&model=one&architecture=self-test&models=two&metrics=uadr');
+ const moved = new URL(comparisonPageHref(old), 'https://example.com/bench/');
+ assert.equal(moved.pathname, '/bench/');
+ assert.equal(moved.searchParams.get('view'), 'compare');
+ assert.equal(moved.searchParams.get('tasks'), 'booking-g0001');
+ assert.equal(moved.searchParams.get('models'), 'two');
+ assert.equal(moved.searchParams.get('metrics'), 'uadr');
+ assert.equal(moved.searchParams.has('tab'), false);
+ assert.equal(moved.searchParams.has('model'), false);
+ old.set('allTasks', '1');
+ assert.equal(new URL(comparisonPageHref(old), moved).searchParams.has('tasks'), false);
+ old.delete('allTasks'); old.set('tasks', '');
+ assert.equal(new URL(comparisonPageHref(old), moved).searchParams.get('tasks'), '');
 });

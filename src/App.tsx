@@ -1,3 +1,6 @@
+import { ViewSelector, SITE_VIEWS, type SiteView } from "./ViewSelector";
+import { Filters } from "./Filters";
+import { SiteBrand } from "./SiteBrand";
 import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
 import { ComparisonPicker } from "./ComparisonPicker";
@@ -6,20 +9,17 @@ import { Guide, GuideLink, InfoLink } from "./Guide";
 import { RefreshButton } from "./RefreshButton";
 import { USAGE_COLUMNS, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
 import { ArchitectureIcon } from "./ArchitectureIcon";
-import { entriesForTask, taskIds, usagePerTask, type UsageKey } from "./tasks";
+import { entriesForTasks, taskIds, usagePerTask, type UsageKey } from "./tasks";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
 const data = dataJson as LeaderboardData;
 const TaskExplorer = lazy(() => import("./TaskExplorer"));
+const TaskCatalog = lazy(() => import("./TaskCatalog"));
+const ModelComparison = lazy(() => import("./TaskComparison").then((module) => ({ default: module.TaskComparison })));
 
 type SortDir = "asc" | "desc";
 type SortKey = "rank" | "name" | "provider" | "architecture" | (string & {});
-type View = "table" | "positioning";
-
-const VIEWS: { id: View; label: string }[] = [
-  { id: "table", label: "Table" },
-  { id: "positioning", label: "Positioning" },
-];
+type View = SiteView;
 
 function UsageCells({ entry, columns = USAGE_COLUMNS }: { entry: EntryResult; columns?: typeof USAGE_COLUMNS }) {
   return <>{columns.map(({ key, label, description }) => {
@@ -32,14 +32,16 @@ function UsageCells({ entry, columns = USAGE_COLUMNS }: { entry: EntryResult; co
   })}</>;
 }
 
-function selectionFromUrl(): { versionId: string; view: View; taskId: string | null; models: string[] | null; metrics: string[] | null } {
+function selectionFromUrl(): { versionId: string; view: View; tasks: string[] | null; models: string[] | null; metrics: string[] | null; series: string[] | null } {
   const params = new URLSearchParams(window.location.search);
   const versions = data.benchmarks[0].versions;
   const version = versions.find((item) => item.id === params.get("version")) ?? versions[0];
-  const view = VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
+  const view = SITE_VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
   const requestedTask = params.get("task");
-  const taskId = requestedTask && taskIds(version).includes(requestedTask) ? requestedTask : null;
-  return { versionId: version.id, view, taskId,
+  const tasks = params.has("tasks") ? readComparison(params, "tasks", taskIds(version))
+    : requestedTask && taskIds(version).includes(requestedTask) ? [requestedTask] : null;
+  return { versionId: version.id, view, tasks,
+    series: readComparison(params, "series", version.results.map((entry) => entry.name)),
     models: readComparison(params, "models", version.results.map((entry) => entryIdentity(entry).model)),
     metrics: readComparison(params, "metrics", [...version.metrics.map((metric) => metric.key), ...USAGE_COLUMNS.map((column) => column.key)]),
   };
@@ -416,6 +418,8 @@ export default function App() {
   const previousVersion = benchmark.versions[versionIndex + 1];
   const view = selection.view;
   const availableTasks = useMemo(() => taskIds(version), [version]);
+  const selectedTaskId = selection.tasks?.length === 1 ? selection.tasks[0] : null;
+  const taskSelectionKey = JSON.stringify(selection.tasks);
   const modelOptions = [...new Set(version.results.map((entry) => entryIdentity(entry).model))].sort().map((name) => ({ id: name, label: name }));
   const metricOptions = [
     ...version.metrics.map((metric) => ({ id: metric.key, label: metric.label, description: metric.description })),
@@ -427,18 +431,37 @@ export default function App() {
 
   function changeSelection(next: typeof selection) {
     const nextVersion = benchmark.versions.find((item) => item.id === next.versionId) ?? benchmark.versions[0];
-    next = { ...next, versionId: nextVersion.id, taskId: next.taskId && taskIds(nextVersion).includes(next.taskId) ? next.taskId : null };
+    next = { ...next, versionId: nextVersion.id, tasks: next.tasks === null ? null : next.tasks.filter((task) => taskIds(nextVersion).includes(task)) };
     if (JSON.stringify(next) === JSON.stringify(selection)) return;
     const url = new URL(window.location.href);
     url.searchParams.set("version", next.versionId);
     url.searchParams.set("view", next.view);
-    if (next.taskId) url.searchParams.set("task", next.taskId);
-    else url.searchParams.delete("task");
+    url.searchParams.delete("task");
+    writeComparison(url.searchParams, "tasks", next.tasks);
+    writeComparison(url.searchParams, "series", next.series);
     writeComparison(url.searchParams, "models", next.models);
     writeComparison(url.searchParams, "metrics", next.metrics);
     window.history.pushState(null, "", url);
     setSelection(next);
     setTooltip(null);
+  }
+
+  function changeComparison(changes: Record<string, string | string[] | null>) {
+    const url = new URL(window.location.href);
+    if ("tasks" in changes) url.searchParams.delete("task");
+    for (const [key, value] of Object.entries(changes)) {
+      if (Array.isArray(value)) writeComparison(url.searchParams, key, value);
+      else if (value === null) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
+    url.searchParams.set("view", "compare");
+    url.searchParams.set("version", version.id);
+    history.pushState(null, "", url);
+    setSelection(selectionFromUrl());
+  }
+  function comparisonAnswerHref(entry: EntryResult) {
+    const task = entry.tasks?.find((task) => task.id === selectedTaskId)?.id ?? entry.tasks?.[0]?.id;
+    return `./model.html?${new URLSearchParams({ version: version.id, ...entryIdentity(entry), ...(task ? { task } : {}) })}`;
   }
 
   useEffect(() => {
@@ -455,17 +478,15 @@ export default function App() {
 
   const [sortKey, setSortKey] = useState<SortKey>("rank");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
 
   useEffect(() => {
     setSortKey("rank");
     setSortDir("asc");
-    setHidden(new Set());
     setTooltip(null);
-  }, [version.id, selection.taskId, rankBy]);
+  }, [version.id, taskSelectionKey, rankBy]);
   const isGuidePage = window.location.pathname.endsWith("/guide.html");
-  const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${selection.taskId ? `&task=${encodeURIComponent(selection.taskId)}` : ""}${section ? `#guide-${section}` : ""}`;
+  const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${selectedTaskId ? `&task=${encodeURIComponent(selectedTaskId)}` : ""}${section ? `#guide-${section}` : ""}`;
 
   useEffect(() => {
     const redirectLegacyGuide = () => {
@@ -498,7 +519,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  const derived = useMemo(() => entriesForTask(version, selection.taskId).map(derive), [version, selection.taskId]);
+  const derived = useMemo(() => entriesForTasks(version, selection.tasks).map(derive), [version, taskSelectionKey]);
 
   const ranks = useMemo(
     () => computeRanks(derived, rankBy, rankMetric.direction),
@@ -510,9 +531,9 @@ export default function App() {
     const prevRankBy = previousVersion.rankBy ?? previousVersion.metrics[0]?.key;
     const prevRankMetric =
       previousVersion.metrics.find((m) => m.key === prevRankBy) ?? previousVersion.metrics[0];
-    const entries = entriesForTask(previousVersion, selection.taskId);
+    const entries = entriesForTasks(previousVersion, selection.tasks);
     return entries.length > 0 ? computeRanks(entries.map(derive), prevRankBy, prevRankMetric.direction) : null;
-  }, [previousVersion, selection.taskId]);
+  }, [previousVersion, taskSelectionKey]);
 
   function rankDelta(name: string): number | "new" | null {
     if (!previousRanks) return null;
@@ -524,8 +545,8 @@ export default function App() {
 
   const compared = useMemo(() => derived.filter((d) => selection.models === null || selection.models.includes(entryIdentity(d.entry).model)), [derived, selection.models]);
   const visible = useMemo(
-    () => compared.filter((d) => !hidden.has(d.entry.name)),
-    [compared, hidden],
+    () => compared.filter((d) => selection.series === null || selection.series.includes(d.entry.name)),
+    [compared, selection.series],
   );
   const metricSelectionKey = JSON.stringify(selection.metrics);
   useEffect(() => {
@@ -536,7 +557,7 @@ export default function App() {
       setSortKey(key);
       setSortDir(version.metrics.find((metric) => metric.key === key)?.direction === "higher" ? "desc" : "asc");
     }
-  }, [metricSelectionKey, version.id, selection.taskId]);
+  }, [metricSelectionKey, version.id, taskSelectionKey]);
 
   const rows = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
@@ -582,15 +603,6 @@ export default function App() {
   function sortIndicator(key: SortKey): string {
     if (sortKey !== key) return "";
     return sortDir === "asc" ? "↑" : "↓";
-  }
-
-  function toggleModel(name: string) {
-    setHidden((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
   }
 
   function buildEntryTooltip(event: MouseEvent, d: Derived, extra?: TooltipLine): void {
@@ -653,7 +665,7 @@ export default function App() {
       <div className="page leaderboard-page guide-page">
         <header className="hero leaderboard-hero">
           <div className="leaderboard-header">
-            <a className="site-brand" href="./">{benchmark.name}</a>
+            <SiteBrand name={benchmark.name} />
             <div className="leaderboard-tools">
               <RefreshButton />
               <button
@@ -668,7 +680,7 @@ export default function App() {
             </div>
           </div>
         </header>
-        <Guide metrics={version.metrics} episodes={episodeSummary(selection.taskId ?? version.label, derived)} />
+        <Guide metrics={version.metrics} episodes={episodeSummary(selectedTaskId ?? version.label, derived)} />
         <footer className="footer"><span>© 2026 unhuman-bench</span></footer>
       </div>
     );
@@ -690,7 +702,7 @@ export default function App() {
 
         <header className="hero">
           <h1>
-            <a className="site-brand" href="./">{benchmark.name}</a>
+            <SiteBrand name={benchmark.name} />
             <span className="version">Archive</span>
           </h1>
           <p className="meta">
@@ -721,7 +733,7 @@ export default function App() {
     <div className="page leaderboard-page">
       <header className="hero leaderboard-hero">
         <div className="leaderboard-header">
-          <h1><a className="site-brand" href="./">{benchmark.name}</a></h1>
+          <h1><SiteBrand name={benchmark.name} /></h1>
           <div className="leaderboard-controls">
             <div className="benchmark-select">
               <select
@@ -736,32 +748,8 @@ export default function App() {
                 ))}
               </select>
             </div>
-            {availableTasks.length > 0 ? (
-              <div className="benchmark-select task-select">
-                <select
-                  aria-label="Task"
-                  value={selection.taskId ?? ""}
-                  onChange={(event) => changeSelection({ ...selection, taskId: event.target.value || null })}
-                >
-                  <option value="">All tasks</option>
-                  {availableTasks.map((taskId) => <option key={taskId} value={taskId}>{taskId}</option>)}
-                </select>
-              </div>
-            ) : null}
-            <div className="benchmark-select">
-              <select
-                aria-label="Leaderboard view"
-                value={view}
-                onChange={(event) => changeSelection({ ...selection, view: event.target.value as View })}
-              >
-                {VIEWS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}${selection.taskId ? `&task=${encodeURIComponent(selection.taskId)}` : ""}`}>{selection.taskId ? "Open task" : "Tasks"}</a>
+            <ViewSelector value={view} onChange={(view) => changeSelection({ ...selection, view })} />
+            {view !== "tasks" && selectedTaskId && <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}&task=${encodeURIComponent(selectedTaskId)}`}>Open task</a>}
           </div>
           <div className="leaderboard-tools">
               <RefreshButton />
@@ -779,38 +767,18 @@ export default function App() {
         </div>
       </header>
 
-      {view !== "table" && derived.length > 0 ? (
-        <div className="legend">
-          {compared.map((d) => {
-            const isHidden = hidden.has(d.entry.name);
-            return (
-              <button
-                key={d.entry.name}
-                type="button"
-                className={`legend-item ${isHidden ? "off" : ""}`}
-                aria-pressed={!isHidden}
-                onClick={() => toggleModel(d.entry.name)}
-              >
-                <span className="legend-dot" style={{ background: palette.get(d.entry.name) }} />
-                {d.entry.name}
-              </button>
-            );
-          })}
-        </div>
-
-      ) : null}
-
-      {view === "table" ? (
+      {view === "tasks" ? <Suspense fallback={<p role="status">Loading tasks…</p>}><TaskCatalog versionId={version.id} /></Suspense> : view === "table" ? (
         <section className="card">
           <div className="card-head comparison-head">
             <h2>
-              {selection.taskId ? "Compare models" : "Leaderboard"}
+              Leaderboard
               <InfoLink label="the results table" href={guideHref("table")} />
             </h2>
-            <div className="comparison-controls">
-              <ComparisonPicker label="Models" options={modelOptions} selected={selection.models} onChange={(models) => changeSelection({ ...selection, models })} />
+            <Filters>
+              <ComparisonPicker label="Tasks" options={availableTasks.map((id) => ({ id, label: id }))} selected={selection.tasks} onChange={(tasks) => changeSelection({ ...selection, tasks })} />
+              <ComparisonPicker label="Models" options={modelOptions} selected={selection.models} onChange={(models) => changeSelection({ ...selection, models, series: null })} />
               <ComparisonPicker label="Metrics" options={metricOptions} selected={selection.metrics} onChange={(metrics) => changeSelection({ ...selection, metrics })} />
-            </div>
+            </Filters>
           </div>
 
           {previousVersion && previousRanks ? (
@@ -830,7 +798,7 @@ export default function App() {
 
           {displayedMetrics.length + displayedUsage.length === 0 && <p className="comparison-empty" role="status">Choose a metric above to compare results.</p>}
           <div className="table-wrap">
-            <table className="results-table" aria-label={`${benchmark.name} ${version.label}${selection.taskId ? ` · ${selection.taskId}` : ""} results`}>
+            <table className="results-table" aria-label={`${benchmark.name} ${version.label}${selectedTaskId ? ` · ${selectedTaskId}` : ""} results`}>
               <thead>
                 <tr>
                   <th className="col-rank" scope="col" aria-sort={ariaSort("rank")}>
@@ -895,7 +863,7 @@ export default function App() {
                       </td>
                       <td>
                         <div className="model-cell">
-                          <a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, ...(selection.taskId ? { task: selection.taskId } : {}), model: entryIdentity(d.entry).model, architecture: entryIdentity(d.entry).architecture })}`} title="View model results and switch tasks">{entryIdentity(d.entry).model}</a>
+                          <a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, ...(selectedTaskId ? { task: selectedTaskId } : {}), model: entryIdentity(d.entry).model, architecture: entryIdentity(d.entry).architecture })}`} title="View model results and switch tasks">{entryIdentity(d.entry).model}</a>
                         </div>
                       </td>
                       <td className="col-architecture">
@@ -935,7 +903,7 @@ export default function App() {
                 {rows.length === 0 ? (
                   <tr>
                     <td className="no-results" colSpan={displayedMetrics.length + 4 + displayedUsage.length}>
-                      No selected models have results for this task. Choose models above.
+                      No results match these filters. Select tasks and models above.
                     </td>
                   </tr>
                 ) : null}
@@ -943,13 +911,32 @@ export default function App() {
             </table>
           </div>
         </section>
+      ) : view === "compare" ? (
+        <section className="task-workspace is-comparing">
+          <Suspense fallback={<p className="task-empty" role="status">Loading comparison…</p>}>
+            <ModelComparison version={version} taskId={selectedTaskId ?? availableTasks[0] ?? ""}
+              query={new URLSearchParams(window.location.search)} selectedTasks={selection.tasks} onChange={changeComparison}
+              answerHref={comparisonAnswerHref} onAnswer={(entry) => window.location.assign(comparisonAnswerHref(entry))} />
+          </Suspense>
+        </section>
       ) : (
         <section className="card">
-          <div className="card-head">
+          <div className="card-head comparison-head">
             <h2>
               Positioning
               <InfoLink label="the positioning plots" href={guideHref("positioning")} />
             </h2>
+            <Filters>
+              <ComparisonPicker label="Tasks" options={availableTasks.map((id) => ({ id, label: id }))} selected={selection.tasks} onChange={(tasks) => changeSelection({ ...selection, tasks })} />
+              <ComparisonPicker label="Models"
+                options={version.results.map((entry) => ({ id: entry.name, label: entry.name, color: palette.get(entry.name) }))}
+                selected={selection.models === null && selection.series === null ? null : version.results.filter((entry) =>
+                  (selection.models === null || selection.models.includes(entryIdentity(entry).model)) &&
+                  (selection.series === null || selection.series.includes(entry.name))).map((entry) => entry.name)}
+                onChange={(series) => changeSelection({ ...selection, series,
+                  models: series === null ? null : [...new Set(version.results.filter((entry) => series.includes(entry.name)).map((entry) => entryIdentity(entry).model))],
+                })} />
+            </Filters>
           </div>
 
           {visible.length > 0 ? (
@@ -980,7 +967,7 @@ export default function App() {
               />
             </div>
           ) : (
-            <p className="empty">{derived.length === 0 ? "No selected models have results for this task. Choose models above." : "All models are hidden. Select a name above to show it again."}</p>
+            <p className="empty">No results match these filters. Select tasks and models above.</p>
           )}
         </section>
       )}

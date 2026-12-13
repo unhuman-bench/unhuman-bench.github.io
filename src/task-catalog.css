@@ -1,0 +1,7 @@
+.task-catalog { overflow: hidden; }
+.task-catalog th { padding: 14px 16px; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.task-catalog td { padding: 12px 16px; }
+.task-catalog td:first-child a { color: var(--text); font-weight: 600; text-decoration: none; }
+.task-catalog td:first-child a:hover { color: var(--accent); text-decoration: underline; }
+.task-description { display: block; margin-top: 3px; font-size: .8rem; color: var(--muted); }
+.task-catalog-status { padding: 24px; color: var(--muted); }

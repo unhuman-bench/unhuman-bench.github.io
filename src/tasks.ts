@@ -14,6 +14,26 @@ export function entriesForTask(version: BenchmarkVersion, taskId: string | null)
   });
 }
 
+/** Aggregate recorded counts and usage before computing rates or per-run averages. */
+export function entriesForTasks(version: BenchmarkVersion, selected: string[] | null): EntryResult[] {
+  if (selected === null) return version.results;
+  const ids = new Set(selected);
+  return version.results.flatMap((entry) => {
+    const tasks = entry.tasks?.filter((task) => ids.has(task.id)) ?? [];
+    if (!tasks.length) return [];
+    const counts = { ta: 0, fa: 0, fr: 0, tr: 0 };
+    for (const task of tasks) for (const key of ["ta", "fa", "fr", "tr"] as const) counts[key] += task.counts[key];
+    const usage: UsageTotals = {};
+    for (const key of ["factorySeconds", "totalTokens", "costUsd"] as const) {
+      const values = tasks.map((task) => task.usage?.[key]);
+      if (values.every((value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0)) {
+        usage[key] = values.reduce((sum, value) => sum + value, 0);
+      }
+    }
+    return [{ ...entry, counts, usage, taskRuns: tasks.reduce((sum, task) => sum + task.runs, 0), tasks }];
+  });
+}
+
 export function usagePerTask(entry: EntryResult, key: UsageKey): number | null {
   const total = entry.usage?.[key];
   const runs = entry.taskRuns;

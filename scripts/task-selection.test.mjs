@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { entriesForTask, taskIds, usagePerTask } from '../src/tasks.ts';
+import { entriesForTask, entriesForTasks, taskIds, usagePerTask } from '../src/tasks.ts';
 
 const version = {
   results: [
@@ -34,6 +34,28 @@ test('usage divides by task runs, not episodes, and preserves missing vs zero', 
   assert.equal(usagePerTask(entriesForTask(version, 'task-b')[0], 'costUsd'), null);
   assert.equal(usagePerTask({ usage: { costUsd: 5 } }, 'costUsd'), null);
   assert.equal(usagePerTask({ taskRuns: 0, usage: { costUsd: 5 } }, 'costUsd'), null);
+});
+
+test('multiple task filters aggregate counts and runs, preserve missing costs, and distinguish clear from all', () => {
+  const before = JSON.stringify(version);
+  const [entry] = entriesForTasks(version, ['task-a', 'task-b', 'task-a']);
+  assert.deepEqual(entry.counts, { ta: 5, fa: 0, fr: 0, tr: 5 });
+  assert.equal(entry.taskRuns, 2);
+  assert.equal(usagePerTask(entry, 'factorySeconds'), 60);
+  assert.equal(usagePerTask(entry, 'costUsd'), null);
+  assert.equal(usagePerTask(entriesForTasks(version, ['task-a'])[0], 'costUsd'), 0);
+  assert.deepEqual(entriesForTasks(version, []), []);
+  assert.deepEqual(entriesForTasks(version, ['missing']), []);
+  assert.equal(entriesForTasks(version, null), version.results);
+  assert.equal(JSON.stringify(version), before);
+
+  const unequal = { results: [{ ...version.results[0], tasks: [
+    { id: 'short', runs: 1, counts: { ta: 1, fa: 0, fr: 0, tr: 0 }, usage: { factorySeconds: 10 } },
+    { id: 'long', runs: 3, counts: { ta: 0, fa: 3, fr: 0, tr: 0 }, usage: { factorySeconds: 90 } },
+  ] }] };
+  const [combined] = entriesForTasks(unequal, ['short', 'long']);
+  assert.equal(combined.counts.ta / (combined.counts.ta + combined.counts.fa), 0.25);
+  assert.equal(usagePerTask(combined, 'factorySeconds'), 25);
 });
 
 test('published task breakdowns reconcile to complete benchmark counts and usage', () => {
