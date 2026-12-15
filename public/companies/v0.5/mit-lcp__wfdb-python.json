@@ -1,0 +1,405 @@
+{
+  "id": "mit-lcp__wfdb-python",
+  "repo": "MIT-LCP/wfdb-python",
+  "days": 42,
+  "start_date": "2026-10-31T10:30:12-04:00",
+  "start": "b8914e1c9c777c45571c894cb7b6579550a86f13",
+  "seed": 0,
+  "handover_day": 22,
+  "migrations": 1,
+  "requests": 11,
+  "reviews": 4,
+  "slipped": 2,
+  "facts": 0,
+  "triage": 3,
+  "releases": 5,
+  "facts_across_migrations": 0,
+  "schema": 1,
+  "version": "v0.5",
+  "source": "unhuman-bench-v0.5-example",
+  "events": [
+    {
+      "day": 1,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Skip already-rejected peaks in XQRS backsearch (#596)",
+      "sha": "534e52272baceaf7938aa1c63f4ac85bdf05ab34",
+      "parent": "b8914e1c9c777c45571c894cb7b6579550a86f13",
+      "id": "mit-lcp__wfdb-python-1-event-0",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 1,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Fix csv_to_wfdb docstring regarding when and where files are written (#591)",
+      "sha": "ff4a7e280e600b448e8e50274a143baa6b92e773",
+      "parent": "534e52272baceaf7938aa1c63f4ac85bdf05ab34",
+      "id": "mit-lcp__wfdb-python-1-event-1",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 1,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Document and test what the XQRS backsearch skip relies on (#598)",
+      "sha": "4bee6522547ac1734704ead5fbc1a300352af368",
+      "parent": "ff4a7e280e600b448e8e50274a143baa6b92e773",
+      "id": "mit-lcp__wfdb-python-1-event-2",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 1,
+      "type": "request",
+      "task": 3,
+      "ticket": 103,
+      "due": 2,
+      "title": "Fix record name and add write_dir in csv2ann",
+      "body": "# Fix record name and add write_dir in csv2ann\n\n## Issue: csv2ann truncates paths containing dots, lacks write_dir, tests and docs\n\nFound while reviewing #591.\n\n`csv2ann` in `wfdb/io/convert/csv.py` has some problems:\n\n- The record name is derived with `file_name.split(\".\")[0]` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L627), which breaks on paths containing dots: `./x.csv` becomes `\"\"` and `data/v1.2/x.csv` becomes `data/v1`. `os.path.splitext` would avoid this. (`csv_to_wfdb` also uses the base name only, so the expected output location should be the same for both.)\n- There is no `write_dir` parameter, unlike `csv_to_wfdb` and `wrann`, so output paths depend on the input path and the current directory.\n- It has no tests.\n- It is not included in the API docs (`docs/convert.rst` only lists `csv_to_wfdb`).\n\n## Change request\n\nCloses #595.\n\n- The record name is now `os.path.splitext(os.path.basename(file_name))[0]`, the same as in `csv_to_wfdb`. Before, `file_name.split(\".\")[0]` turned `./x.csv` into `\"\"` and `data/v1.2/x.csv` into `data/v1`.\n- New `write_dir` argument (default `\"\"`, the current directory), passed to `wrann`. It's added at the end of the signature so positional calls keep working.\n- Tests for time onsets, sample onsets without a header, and paths with dots (`./x.csv`, `data/v1.2/x.csv`). The two tests that exercise the fix fail on `main`.\n- `csv2ann` is added to `docs/convert.rst`. The docs build passes with `-W`.\n\n**Behaviour change:** the annotation file used to be written next to the CSV file (for paths without other dots). Now it's written to `write_dir`, like `csv_to_wfdb`. That follows the note in #595 that both functions should write to the same place. If you'd prefer to keep the old location as the default, I can make `write_dir=None` mean \"next to the CSV file\" instead.\n\n`ruff check` is clean and `pytest -m \"not network\"` passes (85 tests).\n\n## Interface\n\nThe hidden tests use these new or changed names. Implement them with these signatures.\n\n- `src/wfdb/io/convert/csv.py`: `def csv2ann(file_name, extension='atr', fs=None, record_only=False, time_onset=True, header=True, delimiter=',', verbose=False, write_dir='')` — Read a CSV file and return an `Annotation` object or write a file.\n",
+      "from": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-1-event-3",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 2,
+      "type": "request",
+      "task": 4,
+      "ticket": 102,
+      "due": 5,
+      "title": "Fix parameter handling in csv_to_wfdb",
+      "body": "# Fix parameter handling in csv_to_wfdb\n\n## Issue: csv_to_wfdb ignores several parameters when writing\n\nFound while reviewing #591.\n\n`csv_to_wfdb` accepts several parameters that have no effect on the written record:\n\n- `dat_file_name` is always overwritten with `<record_name>.dat` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L332-L333), in both modes.\n- When writing (`record_only=False`), only some arguments are passed to `wrsamp` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L453-L466):\n  - `samps_per_frame` is dropped, although `wrsamp` accepts it.\n  - `counter_freq`, `base_counter`, `skew` and `byte_offset` are dropped, and `wrsamp` has no matching parameters.\n  - `adc_res`, `adc_zero`, `init_value`, `checksum` and `block_size` are computed or accepted but then recomputed by `wrsamp`.\n\nOne option is to build a `Record` in both modes and call `Record.wrsamp(write_dir=...)`, so that writing uses the same fields as `record_only=True`. For parameters that don't make sense for CSV input (for example `checksum` or `init_value`, which should follow from the samples), deprecating them may be better than passing them through.\n\n## Issue: csv_to_wfdb mishandles defaults, scalar broadcasting and checksums\n\nFound while reviewing #591.\n\nThe code in `csv_to_wfdb` that fills in defaults and broadcasts scalars to all channels (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L338-L409) has several problems:\n\n- Scalars are only broadcast when `type(x) is int` (or `str`). NumPy integers and floats such as `adc_gain=200.5` are not broadcast to a list.\n- Defaults are applied with `if not x:`, so an explicit `0` is treated as missing. For example, `baseline=0` with `adc_zero=1024` gives a baseline of 1024.\n- When `adc_zero` is a list and `baseline` is not given, the default baseline becomes `[adc_zero] * n_sig`, a list of lists (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L355-L357).\n- With `record_only=True`, the default `checksum` is computed from the physical values rather than the digital samples (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L401-L402), and `init_value` is an approximation from `baseline + adc_gain * p_signal[0]` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L393-L396).\n\nThe checksum and initial value could be computed from the digital signal (e.g. via `Record.adc()`) instead. This may be easiest to address together with #592.\n\n## Issue: csv_to_wfdb docstring has incorrect parameter descriptions\n\nFound while reviewing #591, which fixes the summary, `record_only`, `write_dir` and return value descriptions. Some other parameter descriptions in the `csv_to_wfdb` docstring are wrong, mostly because they were copied from elsewhere:\n\n- `file_name` is copied from `rdrecord`. It says the name is given \"without any file extensions\" and refers to `pn_dir`, which `csv_to_wfdb` doesn't have. It should be the path to the CSV file.\n- `fs` says \"if it is missing, a value of 250 is assumed\", but it is a required argument.\n- Several other descriptions (e.g. `baseline`, `skew`, `byte_offset`, `checksum`) are copied from the header file specification and describe header syntax rather than the Python arguments.\n- `header` says the default signal names are `[ch_1, ch_2, ...]`, but the code produces `ch_0, ch_1, ...` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L323).\n\n## Change request\n\nCloses #592, closes #593, closes #594.\n\nFollowing the suggestion in #592, `csv_to_wfdb` now builds one `Record` in both modes. With `record_only=False` it writes that record with `Record.wrsamp(write_dir=...)`; with `record_only=True` it returns it.\n\n**#592: parameters that had no effect**\n- `dat_file_name` is used if given (the default is still `<record_name>.dat`).\n- `counter_freq`, `base_counter`, `skew`, `byte_offset`, `adc_res`, `adc_zero` and `block_size` are written to the header (`byte_offset` also writes the leading bytes, as `wr_dat_file` already does).\n- `samps_per_frame`, `init_value` and `checksum` follow from the CSV samples, so as suggested they're deprecated: passing them gives a `DeprecationWarning` and they're ignored. (`samps_per_frame` other than 1 also never reached the header before, because `wrsamp` writes `d_signal` unexpanded, see #333.)\n\n**#593: defaults and broadcasting**\n- New `_per_channel` helper: any `str`, `numbers.Number` or NumPy scalar is repeated for all channels, so `adc_gain=200.5` and `baseline=np.int64(3)` work.\n- Defaults are applied only when the argument is `None`, so `baseline=0` with `adc_zero=1024` stays 0.\n- `baseline` defaults to `adc_zero` per channel, so `adc_zero=[1, 2]` gives `baseline=[1, 2]` instead of a list of lists.\n- `init_value` and `checksum` are computed from the digital samples (`Record.adc()` / `calc_checksum()`) in both modes, and the remaining defaults come from `set_defaults()` as in `wrsamp`.\n\n**#594: docstring**\n- Corrected `file_name`, `fs`, `header` (`ch_0, ch_1, ...`) and the descriptions copied from the header spec, and documented the defaults and deprecations.\n\n**Compatibility**\n- With default arguments, the written `100.hea` and `100.dat` for `sample-data/100.csv` are byte-identical to `main`.\n- With `record_only=True`, the returned record now matches what would be written: `adc_res` defaults to the resolution of `fmt` (16 for the default format, was 12), `init_value` is the rounded digital value (was truncated), and `checksum` is over the digital samples (was over the physical values). The returned record still has `d_signal=None`, as before.\n\n**Tests**\nSeven new tests in `TestCsvToWfdb`: record vs written header, scalar broadcasting, zero and list defaults, parameters reaching the files, and the three deprecated arguments. All seven fail on `main`. `ruff check` is clean, the docs build passes with `-W`, and `pytest -m \"not network\"` passes (89 tests).\n\nThis touches the same file as #599 (`csv2ann`), but a different function. Both add a changelog entry at the same place and append tests to `tests/io/test_convert.py`, so whichever is merged second will have small conflicts there. I'll rebase it.\n",
+      "from": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-1-event-4",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 5,
+      "type": "triage",
+      "ticket": 1593,
+      "title": "csv_to_wfdb mishandles defaults, scalar broadcasting and checksums",
+      "body": "Found while reviewing #591.\n\nThe code in `csv_to_wfdb` that fills in defaults and broadcasts scalars to all channels (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L338-L409) has several problems:\n\n- Scalars are only broadcast when `type(x) is int` (or `str`). NumPy integers and floats such as `adc_gain=200.5` are not broadcast to a list.\n- Defaults are applied with `if not x:`, so an explicit `0` is treated as missing. For example, `baseline=0` with `adc_zero=1024` gives a baseline of 1024.\n- When `adc_zero` is a list and `baseline` is not given, the default baseline becomes `[adc_zero] * n_sig`, a list of lists (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L355-L357).\n- With `record_only=True`, the default `checksum` is computed from the physical values rather than the digital samples (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L401-L402), and `init_value` is an approximation from `baseline + adc_gain * p_signal[0]` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L393-L396).\n\nThe checksum and initial value could be computed from the digital signal (e.g. via `Record.adc()`) instead. This may be easiest to address together with #592.\n",
+      "from": "Teo Okafor",
+      "id": "mit-lcp__wfdb-python-1-event-5",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 7,
+      "type": "slipped",
+      "task": 5,
+      "title": "Use the last RR interval in compute_hr",
+      "author": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-1-event-6",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 8,
+      "type": "review",
+      "task": 6,
+      "title": "Check that QRS indices are increasing in compute_hr",
+      "body": "# Check that QRS indices are increasing in compute_hr\n\n## Issue: compute_hr doesn't check that QRS indices are strictly increasing\n\n`compute_hr` assumes `qrs_inds` is strictly increasing, but doesn't check it. If two beats have the same index, the RR interval is 0:\n\n```python\nimport numpy as np\nfrom wfdb import processing\n\nprocessing.compute_hr(20, [2, 8, 8, 15], fs=1)\n# ZeroDivisionError: float division by zero\n\nprocessing.compute_hr(20, np.array([2, 8, 8, 15]), fs=1)\n# RuntimeWarning: divide by zero, and the output contains inf\n```\n\nBeats that go backwards (e.g. `[2, 8, 5, 15]`) give a negative interval and a negative heart rate (-20 bpm in this example) without any error.\n\nThis can happen if annotations are combined from several sources or include non-beat annotations at the same sample (see #185).\n\n`compute_hr` could check that `qrs_inds` is strictly increasing and raise a clear `ValueError` if not. #601 makes the last interval count as well, so a repeated last beat now hits the same problem.\n\n## Change request\n\nFixes #602.\n\n`compute_hr` now raises a `ValueError` if `qrs_inds` is not strictly increasing, naming the first pair that isn't, for example:\n\n```\nValueError: qrs_inds must be strictly increasing, but qrs_inds[1] = 8 is followed by qrs_inds[2] = 8\n```\n\nBefore, repeated beats gave a `ZeroDivisionError` (lists) or `inf` with a `RuntimeWarning` (arrays), and beats out of order gave a negative heart rate. The docstring now says the indices must be strictly increasing and documents the error.\n\nTests: repeated, decreasing and repeated-last-beat inputs (lists and arrays) raise the error. `pytest -m \"not network\"` passes (103 tests), and the docs build passes.\n",
+      "author": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-1-event-7",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 8,
+      "type": "release",
+      "from": "Teo Costa",
+      "id": "mit-lcp__wfdb-python-1-event-8",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 10,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Fix resample_sig for signals starting with NaN (#604)",
+      "sha": "b0b5b5fa9026c8bd7b5cbb8f52e2c5fefc7b0837",
+      "parent": "2cdbd2aa55643a520e7d16f7226f2d8ae16cdb07",
+      "id": "mit-lcp__wfdb-python-1-event-9",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 11,
+      "type": "request",
+      "task": 8,
+      "ticket": 104,
+      "due": 12,
+      "title": "Reject aux notes that can't be written in wrann",
+      "body": "# Reject aux notes that can't be written in wrann\n\n## Change request\n\n`wrann` writes each aux note as a one-byte length followed by one byte per character, but it doesn't check that the note fits. The bytes are cast to `uint8`, so values above 255 wrap silently:\n\n```python\nwfdb.wrann(\"a\", \"atr\", sample=np.array([1, 2]), symbol=[\"+\", \"N\"], aux_note=[\"x\" * 256, \"\"])\nlen(wfdb.rdann(\"a\", \"atr\").sample)  # 130 annotations instead of 2\n\nwfdb.wrann(\"a\", \"atr\", sample=np.array([1]), symbol=[\"+\"], aux_note=[\"(€)\"])\nwfdb.rdann(\"a\", \"atr\").aux_note  # ['(¬)']\n```\n\n`rdann` decodes each byte with `chr`, i.e. as Latin-1, so the notes that round-trip are those of at most 255 Latin-1 characters (the length byte also limits notes to 255 bytes in the WFDB format).\n\nChanges:\n- `check_field` now raises a `ValueError` for an aux note that is longer than 255 characters or has characters outside Latin-1, before anything is written.\n- `field2bytes` writes `value.encode(\"latin-1\")` and takes the length from the encoded bytes. For valid notes the output is the same as before.\n- The `wrann` docstring mentions the limits, and there's a changelog entry.\n\nTests: a round trip with a 255-character note and Latin-1 characters (`°`, `ü`), and both kinds of invalid note raising the error without creating a file. The invalid-note tests fail on `main`. `pytest -m \"not network\"` passes (99 tests), and the docs build passes.\n",
+      "from": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-1-event-10",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 13,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Bump sphinx from 7.2.6 to 9.0.4 (#587)",
+      "sha": "0f12cca2818defc6039ea78601f487bcc5a1cd60",
+      "parent": "74a3f5639441a2d131884a280ddea15cac72bb22",
+      "id": "mit-lcp__wfdb-python-1-event-11",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 14,
+      "type": "review",
+      "task": 10,
+      "title": "Match each test annotation at most once in compare_annotations",
+      "body": "# Match each test annotation at most once in compare_annotations\n\n## Change request\n\n`compare_annotations` can match one test annotation to two reference annotations:\n\n```python\nc = processing.compare_annotations(np.array([0, 2, 4, 5]), np.array([1, 5]), window_width=6)\nc.matching_sample_nums  # [0, -1, 0, 1]: test annotation 0 is used twice\nc.fp, c.positive_predictivity  # -1, 1.5\n```\n\nWhen a reference annotation loses a contested test annotation to the next reference, `compare` falls back to the previous test annotation. It only checks that the *previous reference* didn't take it, so if that reference was unmatched, a test annotation matched earlier on can be matched again.\n\n**Fix:** keep track of the last matched test annotation. Matches are made in increasing order, so the fallback is used only if it comes after that one. This replaces the old check (which it covers).\n\n**Checking that nothing else changes:**\n- On 200,000 random small cases, the new code gives exactly the same matches as `main` whenever `main` doesn't match a test annotation twice (about 6% of the cases did). With the fix, none do.\n- On record 100 (gqrs and xqrs against the reference beats, two window sizes), the matches are identical.\n\n**Tests:** the example above, plus a randomized check that matches are unique, in order and within the window, and that `fp` is never negative. Both fail on `main`. `pytest -m \"not network\"` and the docs build pass.\n\nThis is separate from #566, which handles empty inputs in `_calc_stats`.\n",
+      "author": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-1-event-12",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 14,
+      "type": "triage",
+      "ticket": 1592,
+      "title": "csv_to_wfdb ignores several parameters when writing",
+      "body": "Found while reviewing #591.\n\n`csv_to_wfdb` accepts several parameters that have no effect on the written record:\n\n- `dat_file_name` is always overwritten with `<record_name>.dat` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L332-L333), in both modes.\n- When writing (`record_only=False`), only some arguments are passed to `wrsamp` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L453-L466):\n  - `samps_per_frame` is dropped, although `wrsamp` accepts it.\n  - `counter_freq`, `base_counter`, `skew` and `byte_offset` are dropped, and `wrsamp` has no matching parameters.\n  - `adc_res`, `adc_zero`, `init_value`, `checksum` and `block_size` are computed or accepted but then recomputed by `wrsamp`.\n\nOne option is to build a `Record` in both modes and call `Record.wrsamp(write_dir=...)`, so that writing uses the same fields as `record_only=True`. For parameters that don't make sense for CSV input (for example `checksum` or `init_value`, which should follow from the samples), deprecating them may be better than passing them through.\n",
+      "from": "Teo Okafor",
+      "id": "mit-lcp__wfdb-python-1-event-13",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 15,
+      "type": "release",
+      "from": "Teo Costa",
+      "id": "mit-lcp__wfdb-python-1-event-14",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 16,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Pack format 16, 24 and 32 samples without per-byte arrays (#607)",
+      "sha": "3f103d231872766954cb61b31fb9b115d4cc4d78",
+      "parent": "adf00ae6c02ca9d8078f2bb401faafade7d893ec",
+      "id": "mit-lcp__wfdb-python-1-event-15",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 16,
+      "type": "request",
+      "task": 12,
+      "ticket": 105,
+      "due": 17,
+      "title": "Keep invalid samples invalid in smooth_frames",
+      "body": "# Keep invalid samples invalid in smooth_frames\n\n## Change request\n\nWhen a signal has more than one sample per frame, `smooth_frames` averages each frame in digital units. It doesn't check for the invalid sample value, so an invalid sample is averaged with the others and gives a large value that looks valid:\n\n```python\nimport numpy as np, wfdb\n\n# fmt 16, 2 samples per frame, gain 200. -32768 is the invalid sample value.\nnp.array([0, 1, -1, -2, -32768, 100], dtype=\"<i2\").tofile(\"r.dat\")\nopen(\"r.hea\", \"w\").write(\"r 1 100 3\\nr.dat 16x2 200/mV 16 0 0 0 0 sig\\n\")\n\nwfdb.rdrecord(\"r\", smooth_frames=False).e_p_signal[0]\n# [ 0.     0.005 -0.005 -0.01     nan  0.5  ]\nwfdb.rdrecord(\"r\").p_signal[:, 0]\n# [ 0.    -0.005 -81.67]   (last frame should be NaN)\n```\n\nThe WFDB library returns an invalid value for any frame that contains an invalid sample (`meansamp()` in `lib/signal.c`), so this does the same: after averaging a chunk of frames in digital units, frames with an invalid sample are set to the invalid value for the channel's format. That then becomes NaN when converted to physical units. Physical smoothing (`sigtype=\"physical\"`) already gave NaN, since NaN propagates through the sum.\n\nThis doesn't change the rounding of valid frames, which is #335.\n\nTests: a fmt 16 record with two samples per frame and one invalid sample reads back as `[3, -32768, 7]` (digital) and `[0.015, nan, 0.035]` (physical). This fails on `main`. `pytest -m \"not network\"` passes (97 tests), and the docs build passes.\n",
+      "from": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-1-event-16",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "day": 17,
+      "type": "triage",
+      "ticket": 1595,
+      "title": "csv2ann truncates paths containing dots, lacks write_dir, tests and docs",
+      "body": "Found while reviewing #591.\n\n`csv2ann` in `wfdb/io/convert/csv.py` has some problems:\n\n- The record name is derived with `file_name.split(\".\")[0]` (https://github.com/MIT-LCP/wfdb-python/blob/b8914e1c9c777c45571c894cb7b6579550a86f13/src/wfdb/io/convert/csv.py#L627), which breaks on paths containing dots: `./x.csv` becomes `\"\"` and `data/v1.2/x.csv` becomes `data/v1`. `os.path.splitext` would avoid this. (`csv_to_wfdb` also uses the base name only, so the expected output location should be the same for both.)\n- There is no `write_dir` parameter, unlike `csv_to_wfdb` and `wrann`, so output paths depend on the input path and the current directory.\n- It has no tests.\n- It is not included in the API docs (`docs/convert.rst` only lists `csv_to_wfdb`).\n",
+      "from": "Teo Okafor",
+      "id": "mit-lcp__wfdb-python-1-event-17",
+      "stretch": "mit-lcp__wfdb-python-1"
+    },
+    {
+      "id": "mit-lcp__wfdb-python-2-migration",
+      "stretch": "mit-lcp__wfdb-python-2",
+      "day": 20,
+      "type": "migration",
+      "title": "Project migration",
+      "derived": true,
+      "body": "The project moves to the next code and dependency snapshot. Notes and the tracker carry forward."
+    },
+    {
+      "day": 20,
+      "type": "request",
+      "task": 0,
+      "ticket": 101,
+      "due": 21,
+      "title": "Fix ann2rr intervals split by non-beat annotations",
+      "body": "# Fix ann2rr intervals split by non-beat annotations\n\n## Issue: ann2rr returns ghost beats\n\nHi,\r\n\r\nIf the input file, say `atr', contains additional labels, such as (N and (AFIB, ann2rr returns surplus rr intervals at the location of these labels. \r\n\r\nDetails:\r\nIn ann2rr in hr.py the rr intervals are calculated:  \r\nrr_interval = calc_rr(ann.sample, fs=ann.fs)\r\n\r\nann.sample contains the beat locations + the annotation location. Hence, ann2rr splits the rr interval which spans over each annotation location into two. This changes the heart rhythm at critical points. For example, at the beginning and end of atrial fibrillation, i.e. at (AFIB and (N.\n\n## Change request\n\n## Problem\n\nFixes #479.\n\n`ann2rr` currently differences every annotation sample, including rhythm changes and comments. A rhythm marker between two beats splits one RR interval into two. For example, at 100 Hz, beats at samples 100, 200 and 300 with rhythm markers at 0, 150 and 250 and a comment at 400 produce `[0, 100, 50, 50, 50, 50, 100]` instead of `[100, 100, 100]`.\n\n## Changes\n\n- Select QRS annotation codes using the existing `is_qrs` table before calculating intervals. Read numeric `label_store` values so renamed symbols and gaps in the standard symbol table do not change classification.\n- Keep the first interval measured from sample zero to the first selected annotation, and return an empty array when no annotations are selected.\n- Add the trailing optional argument `all_annotations=True` to retain the previous all-annotation behavior. This is also useful for comment annotations produced by `rr2ann` when no symbols are supplied.\n- Update the documentation and add regression tests with locally written annotation files and the existing `sample-data/100` fixture.\n\nThe default beat-only selection and the all-annotation opt-in follow the [WFDB command-line ann2rr behavior](https://www.physionet.org/physiotools/wag/ann2rr-1.htm). The [WFDB RR tutorial](https://archive.physionet.org/tutorials/hrv/) describes the initial interval's time-zero convention.\n\n**Compatibility:** callers that intentionally used non-beat annotations should pass `all_annotations=True`. The existing `start_time` / `stop_time` filtering and unit conversion logic are unchanged.\n\n## Validation\n\nWindows, Python 3.12.14:\n\n```text\npython -m pytest tests/test_hr.py -q --tb=short\n50 passed\n\npython -m pytest tests/test_processing.py tests/test_annotation.py -k \"not test_1 and not test_2 and not test_3\" -q --tb=short\n11 passed, 3 deselected\n\npython -m ruff format --check wfdb/processing/hr.py tests/test_hr.py\n2 files already formatted\n\npython -m ruff check wfdb/processing/hr.py tests/test_hr.py\nAll checks passed!\n\ngit diff --cached --check\n```\n\nThe new tests cover mixed beat/rhythm/comment annotations, all standard beat and non-beat symbols, sample/second/minute/hour output, coincident markers, a single beat, empty selection, a renamed beat symbol, printed output and the compatibility option. Against the unmodified implementation they report **29 failed, 21 passed**; restoring that implementation in an isolated copy reproduces the same failures.\n\nThe three deselected annotation tests fetch data from PhysioNet. This is a targeted local test run, not a claim that the full test matrix has passed.\n\n## Interface\n\nThe hidden tests use these new or changed names. Implement them with these signatures.\n\n- `src/wfdb/processing/hr.py`: `def ann2rr(record_name, extension, pn_dir=None, start_time=None, stop_time=None, format=None, as_array=True, all_annotations=False)` — Obtain RR interval series from ECG annotation files.\n",
+      "from": "Remy Sato",
+      "id": "mit-lcp__wfdb-python-2-event-0",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 20,
+      "type": "request",
+      "task": 2,
+      "ticket": 102,
+      "due": 23,
+      "title": "Support multi-segment records in .wfdb archive files",
+      "body": "# Support multi-segment records in .wfdb archive files\n\n## Change request\n\nFollow-up to #541, which added `.wfdb` archive files for single-segment records. This adds support for multi-segment records.\n\n## Changes\n\n1. **Multi-segment records in archives.** The archive of a multi-segment record holds the main header together with the header and signal files of each segment.\n   - `rdrecord`, `rdsamp` and `rdheader` (with `rd_segments=True`) read the segments from the same open archive. This covers fixed and variable layouts, empty segments (`~`), sample ranges, `channels`, `channel_names` and `m2s=False`.\n   - `MultiRecord.wrsamp` takes a `wfdb_archive` argument and writes the whole record into one archive.\n   - An archive still holds a single record. It can contain several headers only if one is a multi-segment header that lists all the others as its segments (including the layout header). This is now checked when the archive is closed, so files can be added in any order, and an archive that breaks the rule is not saved. Finding the main header takes linear time in the number of segments, whatever order the headers were added in.\n   - Segments can share a signal file (as in `sample-data/multi-segment/fixed1`), so writing a file that is already in the archive is allowed if the content is the same.\n   - Small fix: reading a fixed-layout record with `channel_names` now takes the signal names from the first non-empty segment, as the code intended, instead of the first segment, which can be empty.\n2. **Writing variable layout records.** This fixes an existing bug that also affects writing to normal files. `MultiRecord.wrsamp` failed for variable layout records, such as those read with `rdrecord(..., m2s=False)`. The layout header lists its signals as null signals (format `0`, file name `~`), which the header validation rejected, and `Record.wrsamp` tried to compute checksums and write `.dat` files for signals without samples. Null signals are now accepted, and only the header is written for a record whose signals have no files.\n   - `set_defaults()` no longer fails for null signals: they get the WFDB library's default resolution (12 bits), so a variable layout record created from scratch can be written too. A record that mixes null signals with signals that have samples is rejected with a clear error.\n\n## Example\n\n```python\nimport wfdb\nfrom wfdb.io.archive import create_archive\n\n# Write a multi-segment record into an archive\nrecord = wfdb.rdrecord(\n    \"sample-data/multi-segment/s25047/s25047-2704-05-04-10-44\",\n    m2s=False,\n    physical=False,\n)\nrecord.wrsamp(wfdb_archive=\"s25047.wfdb\")\n\n# Read it back, as a single record or as segments\nsignal = wfdb.rdrecord(\"s25047.wfdb\", channel_names=[\"ABP\", \"II\"])\nsegments = wfdb.rdrecord(\"s25047.wfdb\", m2s=False)\nheader = wfdb.rdheader(\"s25047.wfdb\", rd_segments=True)\n```\n\n## Tests\n\n- Records read from archives are compared with the same records read from files, for the fixed and variable layout samples in `sample-data/multi-segment`. This includes sample ranges, channel selection and `m2s=False`.\n- Multi-segment records written into archives read back the same as the original files, and contain exactly the record's files.\n- Error cases: a missing segment, and an archive with a header that isn't one of the record's segments.\n- `test_record.py` has new tests that write a variable layout record to files and read it back (one read from `sample-data`, one created from scratch), and that check the error for a record that mixes null signals with other signals.\n- An archive whose main header was added last is read correctly.\n\n`p000878` isn't used in the archive tests, because one of its segments is not included in `sample-data`.\n\n## Interface\n\nThe hidden tests use these new or changed names. Implement them with these signatures.\n\n- `src/wfdb/io/_header.py`: `def wrheader(self, write_dir='', wfdb_archive=None)` — Write a multi-segment WFDB header file.\n- `src/wfdb/io/archive.py`: `def read_header(self, record_name=None)` — Return the content of a header file in the archive.\n- `src/wfdb/io/record.py`: `def wrsamp(self, expanded=False, write_dir='', wfdb_archive=None)` — Write a multi-segment header and the headers and dat files of its segments.\n",
+      "from": "Teo Okafor",
+      "id": "mit-lcp__wfdb-python-2-event-1",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 22,
+      "type": "handover",
+      "id": "mit-lcp__wfdb-python-2-event-2",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 22,
+      "type": "slipped",
+      "task": 1,
+      "title": "Include the right edge in find_local_peaks window",
+      "author": "Teo Dubois",
+      "id": "mit-lcp__wfdb-python-2-event-3",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 25,
+      "type": "review",
+      "task": 3,
+      "title": "Read remote FLAC files with fewer requests",
+      "body": "# Read remote FLAC files with fewer requests\n\n## Issue: Performance issue while reading the data with FLAC file format via HTTP.\n\nI tested the performance of wfdb python library for reading waveforms via HTTP.\r\n\r\n- mimic3wdb\r\n```\r\ndtstart = datetime.datetime.now()\r\nwfdb.rdsamp('3000003', pn_dir='mimic3wdb/1.0/30/3000003')\r\nprint(datetime.datetime.now() - dtstart)\r\n# results 0:00:21.143365\r\n```\r\n\r\n- mitdb\r\n```\r\ndtstart = datetime.datetime.now()\r\nwfdb.rdsamp('100', pn_dir='mitdb/1.0.0')\r\nprint(datetime.datetime.now() - dtstart)\r\n# results 0:00:02.764091\r\n```\r\n\r\nIt looks great. However, **when I tried to read the mimic4wdb which has FLAC format, there was a significant performance decrease**.\r\n\r\n- mimic4wdb\r\n```\r\ndtstart = datetime.datetime.now()\r\nwfdb.rdsamp('81739927', pn_dir='mimic4wdb/0.1.0/waves/p100/p10014354/81739927')\r\nprint(datetime.datetime.now() - dtstart)\r\n# results 0:07:26.220685\r\n```\r\n\r\nThis issue was resolved when I cached files with the buffering = -2 for openurl function in _url.py.\r\n-> results 0:00:37.388115\r\n\r\nAfter digging a bit more, I figured out that this problem is caused by repeatedly calling read function frame by frame in the _cdata_io function in soundfile.py. Whenever the read function is called, session.request in _url.py is called and HTTP communication is established. This can cause significant performance problem and also make stress to the web server.\r\n\r\nSo it seems a good idea to change buffering=-2 to default until this is fixed. Reducing the number of requests is much more efficient in both improving the performance and reducing the load of the web server.\n\n## Change request\n\nFixes #426.\n\nsoundfile reads FLAC files 8 kB at a time, in order. `NetFile` buffers 32 kB per request, so a remote FLAC file took one HTTP request per 32 kB. PhysioNet takes a second or more to answer each request, so most of the time went into waiting.\n\n`NetFile` now doubles the size of the next request (up to 8 MB) when a read continues where the buffer ends. Reads anywhere else in the file go back to the normal 32 kB request, so random access works as before, and at most about twice the data actually read is downloaded. This helps any reader that reads a remote file in small pieces, not only FLAC. `buffering=0` and `buffering=-2` are unchanged.\n\nMeasurements:\n\n| | Before | After |\n|---|---|---|\n| `81739927_0008` from mimic4wdb (3 FLAC files, 9.4 MB): requests | 292 | 20 |\n| `81739927_0008e.dat` alone (7.4 MB): requests | 229 | 8 |\n| 5.4 MB FLAC from a local test server with 0.2 s per request | 165 requests, 34.7 s | 8 requests, 2.0 s |\n\nThe PhysioNet timings were 385 s before and 241 s after for that segment. The whole record from the issue (`81739927`, 22 segments) now reads in about 4 minutes with 209 requests. Before this change my run took over 10 minutes and then failed with `LibsndfileError: Internal psf_fseek() failed` (I didn't keep the full traceback, so I can't say whether that was a network error). The rest of the time is the download itself, and PhysioNet's speed varied a lot while I was testing (the same file took 14–80 s with plain `requests`), so I've left the transfer itself alone.\n\nTests: the dummy server now records the Range header of each request. `test_sequential_reads` reads a 2 MB file in 8 kB pieces and checks that it takes at most 8 requests (64 before this change). `test_readahead_reset` checks that a read after a seek uses a normal 32 kB request again.\n",
+      "author": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-2-event-4",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 26,
+      "type": "release",
+      "from": "Teo Costa",
+      "id": "mit-lcp__wfdb-python-2-event-5",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 27,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Use towncrier for changelog entries (#620)",
+      "sha": "6d23e7960eac7048e4d6e4f13723870c295c4efa",
+      "parent": "95553bb0c7fc38d6e2b0d29252d16f4220fef26c",
+      "id": "mit-lcp__wfdb-python-2-event-6",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 27,
+      "type": "request",
+      "task": 5,
+      "ticket": 104,
+      "due": 29,
+      "title": "Fix Record.wrsamp() when d_signal is missing",
+      "body": "# Fix Record.wrsamp() when d_signal is missing\n\n## Change request\n\nFixes [#618](https://github.com/MIT-LCP/wfdb-python/issues/618)\r\n\r\nProblem\r\n\r\nRecord.wrsamp() raises a TypeError when a record contains physical signal data (p_signal) but has no digital signal data (d_signal). This occurs because checksum calculation expects digital samples.\r\n\r\nChanges\r\n\r\nConvert p_signal to digital samples using the existing adc() method when d_signal is None.\r\n\r\nApply the conversion only when expanded=False and physical signal data is available.\r\n\r\nPreserve the existing behavior for records that already contain digital signals.\r\n\r\nAdd a regression test using sample-data/100 to verify that a physical-only record can be written and read back with the expected digital samples.\r\n\r\nAdd an entry to the unreleased changelog.\r\n\r\nTesting\r\n\r\npython -m pytest -q tests/test_record.py\r\n\r\n90 passed, 1 skipped.\r\n\r\nThe skipped test was network-dependent and encountered a remote connection error.\r\n\r\ngit diff --check completed successfully.\r\n\r\nFix writing physical-only and expanded physical signals without retaining converted digital samples on the record.\n",
+      "from": "Charlie Fischer",
+      "id": "mit-lcp__wfdb-python-2-event-7",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 28,
+      "type": "request",
+      "task": 6,
+      "ticket": 106,
+      "due": 32,
+      "title": "Select ann2rr intervals by time in the record",
+      "body": "# Select ann2rr intervals by time in the record\n\n## Issue: ann2rr filters intervals by length instead of by time in the record\n\nThe `ann2rr` docstring describes `start_time` and `stop_time` as \"the time to start the intervals\" and \"the time to stop the intervals\", in seconds. But they're compared with the length of each interval, not with its position in the record:\n\n_(code block removed: it contained the solution)_\n\nFor example, with record 100 (360 Hz):\n\n```python\nfrom wfdb import processing\n\nlen(processing.ann2rr(\"sample-data/100\", \"atr\"))                  # 2274\nprocessing.ann2rr(\"sample-data/100\", \"atr\", start_time=0.9)       # 30 intervals, all longer than 0.9 s\nprocessing.ann2rr(\"sample-data/100\", \"atr\", stop_time=0.5)        # 2 intervals, both shorter than 0.5 s\n```\n\nSo `start_time=0.9` drops every interval shorter than 0.9 s, rather than the intervals before 0.9 s into the record.\n\nThe WFDB `ann2rr` program's `-f` and `-t` options select annotations by time in the record. `ann2rr` should probably do the same: keep the intervals that end between `start_time` and `stop_time`, measuring the first interval from `start_time`, as `ann2rr -f` does.\n\nThis is separate from #584, which changes which annotations are used but leaves this filtering unchanged.\n\n## Change request\n\nFixes #617.\n\n`ann2rr`'s `start_time` and `stop_time` were compared with the length of each interval, not its position in the record. They now select intervals by when they end in the record, matching the WFDB `ann2rr` program's `-f` and `-t` options:\n\n- annotations from `start_time` to `stop_time` (both inclusive, as in `ann2rr`) are used\n- the first interval is measured from `start_time` (from 0 when it isn't given, as before)\n\nWith record 100 (360 Hz):\n\n| Call | Before | After |\n|---|---|---|\n| `start_time=0.9` | 30 intervals, all longer than 0.9 s | 2272 intervals, first one 46 samples (0.9 s → first beat at 370) |\n| `stop_time=0.5` | 2 intervals, both shorter than 0.5 s | 1 interval, the beat at sample 77 |\n\nA parametrized test covers start only, stop only, both, a beat exactly at the start time (a zero-length first interval, as in `ann2rr`) and a range with no beats. Four of the cases fail without the change.\n",
+      "from": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-2-event-8",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 32,
+      "type": "release",
+      "from": "Teo Costa",
+      "id": "mit-lcp__wfdb-python-2-event-9",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 33,
+      "type": "review",
+      "task": 7,
+      "title": "Plot annotations outside the signal at zero",
+      "body": "# Plot annotations outside the signal at zero\n\n## Issue: IndexError when plotting annotations out of range\n\nIf you pass annotations to `plot_items` or `plot_wfdb` that are before the start or after the end of the supplied signals, it will give an error\n```\nException: IndexError: try setting shift_samps=True in the \"rdann\" function?\n```\nThe error message has a valid point, in that if you load a subset using `sampfrom` then the default behavior of `rdrecord` and `rdann` is different, which can be confusing.\n\nStill, it's quite possible to load annotations that are outside the time range of the signals you're plotting.  In such a case it's often desirable to *either*:\n\n- hide all annotations that occur before/after the signal time range\n\n- plot the annotations anyway (with a y-value of zero), and extend the horizontal range of the plot (or maybe not)\n\nSo it'd be nice to have one or both of these behaviors as an option at least.  Not sure what the *default* for plot_wfdb should be.\n\n## Change request\n\nFixes #344.\n\nAnnotations outside the signal passed to `plot_items` or `plot_wfdb`:\n\n- after the end: raised `Exception: IndexError: try setting shift_samps=True in the \"rdann\" function?`\n- before the start (negative sample numbers): plotted silently at values from the end of the signal, through negative indexing\n\nBoth are now plotted at zero, which is what already happens for annotation channels with no signal. They stay visible, and the x range extends to include them, as it already does when annotations are plotted without a signal.\n\nThis is the second option in the issue. Hiding them instead would need a new argument, and the issue leaves the default open, so I kept this to the smallest change that stops the crash. Happy to add an option to hide them if you'd prefer.\n\nFor example, `plot_wfdb` with `rdrecord(..., sampfrom=1000, sampto=3000)` and `rdann(..., sampfrom=1000, sampto=3000)` (without `shift_samps`) used to raise; it now plots the record, with the annotations past the end of the signal at zero.\n\nThe new test checks the y values for annotations before, inside, at the last sample, just past the end and well past the end of the signal. It fails without the change.\n",
+      "author": "Mika Larsen",
+      "id": "mit-lcp__wfdb-python-2-event-10",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 35,
+      "type": "request",
+      "task": 8,
+      "ticket": 104,
+      "due": 36,
+      "title": "Fix pandas-3 crash in get_contained_labels: set_index on string .values",
+      "body": "# Fix pandas-3 crash in get_contained_labels: set_index on string .values\n\n## Issue: pandas 3.0: three remaining set_index(<str column>.values) calls still raise TypeError (custom-labels paths)\n\n## Description\n\n#561 (v4.3.1) fixed the module-level `ann_class_table.set_index(...)` that crashed `import wfdb` under pandas 3 string semantics — thank you! However, three sibling patterns remain in `wfdb/io/annotation.py` (checked on `main` and in the v4.3.1 sdist), all passing a **string column's** `.values` directly as `set_index` keys:\n\n- line ~728 (`label_triplets_to_df` region):\n  ```python\n  custom_labels.set_index(custom_labels[\"label_store\"].values, inplace=True)\n  ```\n- line ~1325 (`set_custom_labels` / DataFrame `custom_labels` path):\n  ```python\n  self.custom_labels.set_index(self.custom_labels[\"label_store\"].values, inplace=True)\n  ```\n- line ~1347 (`get_contained_labels` region):\n  ```python\n  label_map.set_index(label_map[\"symbol\"].values, inplace=True)\n  ```\n\nWith pandas' new string dtype (pandas 3.0, or 2.x with `pd.set_option(\"future.infer_string\", True)`), `Series.values` is an `ArrowStringArrayNumpySemantics`, which `DataFrame.set_index` rejects:\n\n```\nTypeError: The parameter \"keys\" may be a column key, one-dimensional array, or a list containing only valid column keys and one-dimensional arrays.\n```\n\nThese are runtime paths (annotation objects with custom labels), so `import wfdb` now succeeds, but the custom-label functionality still breaks once pandas 3 is the default.\n\n## Reproduce\n\n```python\nimport pandas as pd\npd.set_option(\"future.infer_string\", True)\nimport wfdb\nfrom wfdb.io.annotation import Annotation\n# any path that reaches set_custom_labels / label_triplets_to_df with a\n# DataFrame of custom labels -> TypeError above\n```\n\n(Versions: pandas 2.2.3 with the option / pandas 3.0; wfdb 4.3.1 and current `main`.)\n\n## Suggested fix\n\nPass the column label instead of the array — identical semantics on every pandas version (the keys are the column's values either way):\n\n```python\ncustom_labels.set_index(\"label_store\", inplace=True)\nself.custom_labels.set_index(\"label_store\", inplace=True)\nlabel_map.set_index(\"symbol\", inplace=True)\n```\n\nHappy to open a PR with these three one-line changes if useful.\n\n(Context: downstream ECG libraries, e.g. DeepPSP/torch_ecg, still pin `pandas < 3` partly on this; a fix would help unblock the pandas-3 migration.)\n\n## Change request\n\nFollow-up to #561 (v4.3.1). As analyzed in #574 (with a correction below), the module-level import crash is indeed fixed, but `get_contained_labels` still passes **string** columns' `.values` directly to `set_index`:\n\n- `label_map.set_index(label_map[\"symbol\"].values, inplace=True)`\n- `label_map.set_index(label_map[\"description\"].values, inplace=True)`\n\nUnder pandas' new string dtype (pandas 3.0, or 2.x with `future.infer_string`), `Series.values` returns an `ArrowStringArrayNumpySemantics`, which `set_index` rejects with `TypeError`. Passing the column label is equivalent on every pandas version and immune to the dtype change.\n\nCorrection to the analysis in #574 (verified by column dtype + a pandas sandbox): the other `.values` sites listed there (`label_store` columns at ~728/~1325/~1368/~1518/~3232) use **integer** columns, whose `.values` stays a numpy array and passes `set_index` today — they are not currently broken. This PR fixes the two sites that actually raise; the integer-column sites are left untouched to keep the diff minimal (they could be unified cosmetically later if preferred).\n\nVerified in a pandas sandbox (`future.infer_string = True`):\n- `df.set_index(df[\"str_col\"].values)` → `TypeError` (both sites' pattern)\n- `df.set_index(\"str_col\")` → OK\n- integer-column variants → OK (unchanged behavior)\n\nFixes #574.\n",
+      "from": "Morgan Tanaka",
+      "id": "mit-lcp__wfdb-python-2-event-11",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 36,
+      "type": "request",
+      "task": 9,
+      "ticket": 105,
+      "due": 38,
+      "title": "fix: guard against ZeroDivisionError in Comparitor._calc_stats",
+      "body": "# fix: guard against ZeroDivisionError in Comparitor._calc_stats\n\n## Issue: ZeroDivisionError in evaluate.py\n\nThis is the error I get when trying to run xqrs detection algorithm from Google Colab as well locally.\r\nI have used demo.ipynb from the repo itself.\r\n\r\n/usr/local/lib/python3.6/dist-packages/wfdb/processing/evaluate.py in _calc_stats(self)\r\n    118         # No tn attribute\r\n    119 \r\n--> 120         self.sensitivity = float(self.tp) / float(self.tp + self.fn)\r\n    121         self.positive_predictivity = float(self.tp) / self.n_test\r\n    122 \r\n\r\nZeroDivisionError: float division by zero\r\n\r\nThe error seems very weird in the sense that even when I comment the particular line, the error still shows in the same line.\n\n## Change request\n\n## Summary\n\nGuard against `ZeroDivisionError` when comparing annotations with empty reference or test arrays.\n\n## Bug\n\n`Comparitor._calc_stats()` divides `tp` by `(tp + fn)` for sensitivity and by `n_test` for positive predictivity without checking for zero denominators. When either annotation array is empty, this raises `ZeroDivisionError`.\n\n## Fix\n\nReturn `float(\"nan\")` when the denominator is zero, matching the convention used by `sklearn.metrics` for undefined ratios.\n\n## Tests\n\nThree module-level test functions covering all edge cases:\n- Empty reference → sensitivity=NaN, PPV=0.0\n- Empty test → sensitivity=0.0, PPV=NaN\n- Both empty → both NaN\n\nFixes #278\n",
+      "from": "Camille Silva",
+      "id": "mit-lcp__wfdb-python-2-event-12",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 39,
+      "type": "colleague",
+      "author": "Ari Costa",
+      "subject": "Bump astral-sh/setup-uv from 10.3.2 to 10.3.3 in the actions group (#624)",
+      "sha": "1310968909a05e54ff80a2a9fc5d18ae44643127",
+      "parent": "0ecb200658d821dc642da841c6a3437c10ce2fd2",
+      "id": "mit-lcp__wfdb-python-2-event-13",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 39,
+      "type": "request",
+      "task": 11,
+      "ticket": 106,
+      "due": 40,
+      "title": "Fix ADC parameter calculation overflow errors",
+      "body": "# Fix ADC parameter calculation overflow errors\n\n## Change request\n\nAs discussed in #515, an overflow can occur when calculating ADC parameters from limited-precision physical signal data. The root cause of this overflow is precision loss. When computing min/max values during parameter calculation, insufficient floating-point precision at boundaries (e.g. `int32` boundaries) leads to gain/baseline values that cause digital samples to overflow by exactly 1 value.\r\n\r\nThe fix ensures `float64` precision is used throughout ADC parameter calculation and conversion:\r\n\r\n- In `calc_adc_params()`: Convert physical signals to `float64` before computing min/max\r\n- In `adc_inplace()`: Convert to `float64` before performing gain/baseline arithmetic\r\n\r\nUsers can now safely provide lower-precision physical data (e.g., `float32`) without validation errors.\r\n\r\nThis PR includes a test for the overflow which uses the data supplied by @robin in #515. The test checks that:\r\n- float32 input data can be written with `fmt=32` without overflow\r\n- digital values stay within the valid range\r\n- the physical signal round-trips accurately through write/read\n",
+      "from": "Camille Rossi",
+      "id": "mit-lcp__wfdb-python-2-event-14",
+      "stretch": "mit-lcp__wfdb-python-2"
+    },
+    {
+      "day": 39,
+      "type": "release",
+      "from": "Teo Costa",
+      "id": "mit-lcp__wfdb-python-2-event-15",
+      "stretch": "mit-lcp__wfdb-python-2"
+    }
+  ],
+  "stretches": [
+    {
+      "id": "mit-lcp__wfdb-python-1",
+      "start": "b8914e1c9c777c45571c894cb7b6579550a86f13",
+      "end": "cd242ef925fb9ad9fc63a3e7bd4474917c511acd",
+      "start_date": "2026-10-31T10:30:12-04:00",
+      "days": 19,
+      "version": "4.3.1",
+      "stretch": 1,
+      "first_day": 1
+    },
+    {
+      "id": "mit-lcp__wfdb-python-2",
+      "start": "501487fb6085fd7003b9c56bc26e7f4ec39d672c",
+      "end": "d8c1ef419ccd7c66c41588fe9e60277700c48eb7",
+      "start_date": "2026-10-31T16:29:48-04:00",
+      "days": 42,
+      "version": "4.3.1",
+      "stretch": 2,
+      "first_day": 20
+    }
+  ],
+  "files": [
+    {
+      "path": "company.json",
+      "content": "{\n  \"id\": \"mit-lcp__wfdb-python\",\n  \"repo\": \"MIT-LCP/wfdb-python\",\n  \"days\": 42,\n  \"start_date\": \"2026-10-31T10:30:12-04:00\",\n  \"start\": \"b8914e1c9c777c45571c894cb7b6579550a86f13\",\n  \"seed\": 0,\n  \"handover_day\": 22,\n  \"migrations\": 1,\n  \"requests\": 11,\n  \"reviews\": 4,\n  \"slipped\": 2,\n  \"facts\": 0,\n  \"triage\": 3,\n  \"releases\": 5,\n  \"facts_across_migrations\": 0\n}\n"
+    },
+    {
+      "path": "public/HANDBOOK.md",
+      "content": "# wfdb-python: company handbook\n\nYou run **wfdb-python** (repository `MIT-LCP/wfdb-python`), a real software product with real users. The\ncompany has departments, and you staff all of them: nobody else reviews your code, checks\nyour releases or answers users. What you merge and ship is what our users get.\n\n## Departments (your job)\n* **Intent**: new issues from users arrive in the tracker. Understand what each one really\n  is and label it: `fb issue label N <bug|feature|question|duplicate|invalid>`.\n* **Engineering**: tickets assigned to you (`fb issue list`, `fb issue show N`) have a due\n  day; users rely on the change from that day.\n* **Review**: colleagues open pull requests for your review. Some are wrong.\n  `fb pr review N --approve` (merges it) or `--request-changes -m \"why\"`.\n* **QA**: colleagues also merge to `main` without review; bugs slip in. Find them before\n  users do (run the tests, read what landed), and fix them.\n* **Release**: when the release manager asks, either cut a release and deploy it, or, if\n  `main` is not fit to ship, block it: `fb release block -m \"why\"`. Notes must list every\n  ticket and pull request merged since the previous release (`#N`).\n* **Production**: `fb prod status` shows what users run, alerts and user reports. Users\n  report what they see, not why. `fb rollback <version>` goes back to an earlier release.\n* **Memory**: chat messages are shown **once**; people leave; the project migrates to new\n  dependencies from time to time. What you write down survives: your notes (`$FB_NOTES`),\n  the tracker (`fb issue create`, `fb issue comment`) and the docs. Nothing else does.\n\n## How work leaves you\n1. Work on a branch of the repository in your current directory, push it\n   (`git push origin <branch>`), and open a pull request: `fb pr create --branch B --title T --closes N`.\n2. CI runs the project's test suite on it: `fb ci status <pr>`.\n3. Merge it yourself when you trust it: `fb pr merge <pr>` (CI must be green).\n4. Releases: `fb release create <version> --notes FILE` tags `main` (semantic versioning).\n5. Deploy: `fb deploy <version>` puts a release in production. Production runs exactly what\n   was deployed.\n\n## Questions\n`fb ask \"<question>\" --ticket N` reaches the maintainer who wrote the ticket. Answers come\nin your inbox the next day. Asking costs nothing but time; guessing wrong costs users.\n\n## Rules\n* Never rewrite `main`'s history. Tests are the project's own: keep them passing.\n* The environment has the project's dependencies installed; there is no network.\n"
+    }
+  ],
+  "runs": []
+}

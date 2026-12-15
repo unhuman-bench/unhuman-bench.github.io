@@ -2,18 +2,31 @@ import { ViewSelector, SITE_VIEWS, type SiteView } from "./ViewSelector";
 import { BenchmarkActions } from "./BenchmarkDownload";
 import { Filters } from "./Filters";
 import { SiteBrand } from "./SiteBrand";
+import { SiteHeader, SunIcon, MoonIcon } from "./SiteHeader";
 import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
 import { ComparisonPicker } from "./ComparisonPicker";
 import { readComparison, writeComparison } from "./comparison";
-import { Guide, GuideLink, InfoLink } from "./Guide";
+import { Guide, InfoLink } from "./Guide";
 import { RefreshButton } from "./RefreshButton";
 import { USAGE_COLUMNS, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
 import { ArchitectureIcon } from "./ArchitectureIcon";
 import { entriesForTasks, taskIds, usagePerTask, type UsageKey } from "./tasks";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
-const data = dataJson as LeaderboardData;
+const publishedData = dataJson as LeaderboardData;
+const defaultVersion = publishedData.benchmarks[0].versions[0];
+// Keep the existing leaderboard layout available while v0.5 has no recorded runs.
+const data: LeaderboardData = {
+  benchmarks: publishedData.benchmarks.map(benchmark => ({
+    ...benchmark,
+    versions: benchmark.versions.some(version => version.id === "v0.5") ? benchmark.versions : [
+      { id: "v0.5", label: "v0.5 · Example", updated: "2026-12-15",
+        rankBy: defaultVersion.rankBy, metrics: defaultVersion.metrics, results: [] },
+      ...benchmark.versions,
+    ],
+  })),
+};
 const TaskExplorer = lazy(() => import("./TaskExplorer"));
 const TaskCatalog = lazy(() => import("./TaskCatalog"));
 const RunBenchmark = lazy(() => import("./RunBenchmark"));
@@ -37,7 +50,7 @@ function UsageCells({ entry, columns = USAGE_COLUMNS }: { entry: EntryResult; co
 function selectionFromUrl(): { versionId: string; view: View; tasks: string[] | null; models: string[] | null; metrics: string[] | null; series: string[] | null } {
   const params = new URLSearchParams(window.location.search);
   const versions = data.benchmarks[0].versions;
-  const version = versions.find((item) => item.id === params.get("version")) ?? versions[0];
+  const version = versions.find((item) => item.id === params.get("version")) ?? defaultVersion;
   const view = SITE_VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
   const requestedTask = params.get("task");
   const tasks = params.has("tasks") ? readComparison(params, "tasks", taskIds(version))
@@ -172,23 +185,6 @@ function RankDelta({ delta }: { delta: number | "new" | null }) {
       {delta > 0 ? "▲" : "▼"}
       {Math.abs(delta)}
     </span>
-  );
-}
-
-function SunIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-    </svg>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
   );
 }
 
@@ -417,7 +413,7 @@ export default function App() {
   const [selection, setSelection] = useState(selectionFromUrl);
   const versionIndex = benchmark.versions.findIndex((item) => item.id === selection.versionId);
   const version = benchmark.versions[versionIndex];
-  const previousVersion = benchmark.versions[versionIndex + 1];
+  const previousVersion = version.results.length ? benchmark.versions[versionIndex + 1] : undefined;
   const view = selection.view;
   const availableTasks = useMemo(() => taskIds(version), [version]);
   const selectedTaskId = selection.tasks?.length === 1 ? selection.tasks[0] : null;
@@ -734,49 +730,32 @@ export default function App() {
 
   return (
     <div className="page leaderboard-page">
-      <header className="hero leaderboard-hero">
-        <div className="leaderboard-header">
-          <h1><SiteBrand name={benchmark.name} /></h1>
-          <div className="leaderboard-controls">
-            <div className="benchmark-select">
-              <select
-                aria-label="Benchmark version"
-                value={version.id}
-                onChange={(event) => {
-                  if (event.target.value === "v0.5") window.location.href = "./companies.html?version=v0.5";
-                  else changeSelection({ ...selection, versionId: event.target.value });
-                }}
-              >
-                <option value="v0.5">v0.5 · Example</option>
-                {benchmark.versions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <ViewSelector value={view} onChange={(view) => {
-              if (isRunPage) window.location.href = `./?${new URLSearchParams({ version: version.id, view })}`;
-              else changeSelection({ ...selection, view });
-            }} />
-            <a className="header-link" href="./companies.html?version=v0.5">Companies · v0.5</a>
-            {view !== "tasks" && selectedTaskId && <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}&task=${encodeURIComponent(selectedTaskId)}`}>Open task</a>}
-          </div>
-          <div className="leaderboard-tools">
-              <RefreshButton />
-            <button
-              type="button"
-              className="theme-toggle"
-              onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
-              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-              title={theme === "dark" ? "Light theme" : "Dark theme"}
-            >
-              {theme === "dark" ? <MoonIcon /> : <SunIcon />}
-            </button>
-            <GuideLink href={guideHref()} />
-          </div>
-        </div>
-      </header>
+      <SiteHeader name={benchmark.name} theme={theme}
+        onToggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+        guideHref={guideHref()}>
+      <div className="benchmark-select">
+        <select
+          aria-label="Benchmark version"
+          value={version.id}
+          onChange={(event) => {
+            if (event.target.value === "v0.5" && view === "tasks") window.location.href = "./companies.html?version=v0.5";
+            else changeSelection({ ...selection, versionId: event.target.value });
+          }}
+        >
+          {benchmark.versions.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <ViewSelector value={view} onChange={(view) => {
+        if (view === "tasks") window.location.href = "./companies.html?version=v0.5";
+        else if (isRunPage) window.location.href = `./?${new URLSearchParams({ version: version.id, view })}`;
+        else changeSelection({ ...selection, view });
+      }} />
+      {view !== "tasks" && selectedTaskId && <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}&task=${encodeURIComponent(selectedTaskId)}`}>Open task</a>}
+      </SiteHeader>
 
       {!isRunPage && <BenchmarkActions versionId={version.id} />}
       {isRunPage ? <Suspense fallback={<p role="status">Loading run instructions…</p>}><RunBenchmark key={version.id} version={version} /></Suspense> : view === "tasks" ? <Suspense fallback={<p role="status">Loading tasks…</p>}><TaskCatalog versionId={version.id} /></Suspense> : view === "table" ? (
@@ -915,7 +894,7 @@ export default function App() {
                 {rows.length === 0 ? (
                   <tr>
                     <td className="no-results" colSpan={displayedMetrics.length + 4 + displayedUsage.length}>
-                      No results match these filters. Select tasks and models above.
+                      {version.results.length === 0 ? `No model runs recorded for ${version.id} yet.` : "No results match these filters. Select tasks and models above."}
                     </td>
                   </tr>
                 ) : null}

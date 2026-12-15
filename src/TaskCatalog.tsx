@@ -4,7 +4,7 @@ import "./task-catalog.css";
 
 export function TaskList({ versionId, tasks }: { versionId: string; tasks: TaskSummary[] }) {
   return <section className="card task-catalog">
-    <div className="card-head"><h2>Tasks</h2></div>
+    <div className="card-head"><h2>Companies</h2></div>
     <div className="table-wrap"><table aria-label="Benchmark tasks">
       <thead><tr><th scope="col">Task</th><th scope="col">Family</th><th scope="col">Episodes</th><th scope="col">Files</th><th scope="col">Runs</th></tr></thead>
       <tbody>{tasks.map((task) => <tr key={task.id}>

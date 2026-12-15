@@ -1,0 +1,20 @@
+[
+  {
+    "id": "mit-lcp__wfdb-python",
+    "repo": "MIT-LCP/wfdb-python",
+    "days": 42,
+    "start_date": "2026-10-31T10:30:12-04:00",
+    "start": "b8914e1c9c777c45571c894cb7b6579550a86f13",
+    "seed": 0,
+    "handover_day": 22,
+    "migrations": 1,
+    "requests": 11,
+    "reviews": 4,
+    "slipped": 2,
+    "facts": 0,
+    "triage": 3,
+    "releases": 5,
+    "facts_across_migrations": 0,
+    "path": "mit-lcp__wfdb-python.json"
+  }
+]

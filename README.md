@@ -6,21 +6,35 @@ driven entirely by a JSON file — no backend needed.
 ## v0.5 company example
 
 Open `companies.html?version=v0.5` (or choose **v0.5 · Example** in the version
-selector). The company list links to RangeKit, a fictional company with code,
-issues, pull requests, release history, production checks, and memory. Replay
-days 1–15 with shared docs, private notes, forgotten memory, or an idle agent.
-Day, strategy, company, and section are shareable in the URL and support
-Back/Forward. The page works on static GitHub Pages without a backend.
+selector). The company list shows the actual **MIT-LCP/wfdb-python** example
+from `../unhuman-bench-v0.5-example`: 42 days, 11 engineering tickets, 3 triage
+issues, 4 review requests, 5 release requests, 2 slipped bugs, and 8 colleague
+commits. Migration starts day 20; handover is day 22. This company has no
+one-time facts, so memory is **not applicable**, not zero or a perfect score.
 
-This is a deterministic teaching example, not an executed model run, a runnable
-`fb` CLI, or the calibrated 30-company dataset. Published v0.3 results stay
-separate. `src/company-example.ts` defines the scenario and illustrative
-department checks; `src/Companies.tsx` renders it. Earlier shipped code survives
-handover, so a real agent could recover a lost private note from that code; the
-scripted private-notes failure deliberately does not perform that recovery.
+The viewer shows the scenario schedule, not a model run. Release decisions,
+deployments, health, code submissions, and scores are unrecorded. The supplied
+folder has no repository checkout: Code & files shows its public handbook and
+selected company metadata, with links to exact upstream starting commits.
+Published v0.3 results stay separate. Day, company, section, expanded event,
+and file are shareable in the URL and support Back/Forward.
 
-Validate the scenario with `node --experimental-strip-types --test
-scripts/company-example.test.mjs` and build the site with `npm run build`.
+Regenerate the static data with:
+
+```sh
+python3 scripts/import_companies.py --source ../unhuman-bench-v0.5-example
+python3 -m unittest discover -s scripts -p 'test_import_companies.py'
+node --experimental-strip-types --test scripts/company-example.test.mjs
+npm run build
+```
+
+The importer exports an explicit allowlist of timeline fields into
+`public/companies/v0.5/`; it omits oracle answers, test caches, fault mutations,
+expected labels, review correctness, and identity mappings. The schedule is an
+observer view; it is not an agent-facing inbox. Timeline days are already global
+across both periods, so no offset is added. Ticket numbers can repeat, even
+within one period; stable event IDs preserve each occurrence independently.
+The site runs from static files without access to the original Desktop folder.
 
 ## Download and run the benchmark
 
