@@ -3,6 +3,25 @@
 A small, static leaderboard for benchmark results. Built with Vite + React + TypeScript and
 driven entirely by a JSON file — no backend needed.
 
+## v0.5 company example
+
+Open `companies.html?version=v0.5` (or choose **v0.5 · Example** in the version
+selector). The company list links to RangeKit, a fictional company with code,
+issues, pull requests, release history, production checks, and memory. Replay
+days 1–15 with shared docs, private notes, forgotten memory, or an idle agent.
+Day, strategy, company, and section are shareable in the URL and support
+Back/Forward. The page works on static GitHub Pages without a backend.
+
+This is a deterministic teaching example, not an executed model run, a runnable
+`fb` CLI, or the calibrated 30-company dataset. Published v0.3 results stay
+separate. `src/company-example.ts` defines the scenario and illustrative
+department checks; `src/Companies.tsx` renders it. Earlier shipped code survives
+handover, so a real agent could recover a lost private note from that code; the
+scripted private-notes failure deliberately does not perform that recovery.
+
+Validate the scenario with `node --experimental-strip-types --test
+scripts/company-example.test.mjs` and build the site with `npm run build`.
+
 ## Download and run the benchmark
 
 The site's **Run benchmark** action opens `run.html`, with setup steps and

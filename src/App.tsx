@@ -742,8 +742,12 @@ export default function App() {
               <select
                 aria-label="Benchmark version"
                 value={version.id}
-                onChange={(event) => changeSelection({ ...selection, versionId: event.target.value })}
+                onChange={(event) => {
+                  if (event.target.value === "v0.5") window.location.href = "./companies.html?version=v0.5";
+                  else changeSelection({ ...selection, versionId: event.target.value });
+                }}
               >
+                <option value="v0.5">v0.5 · Example</option>
                 {benchmark.versions.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
@@ -755,6 +759,7 @@ export default function App() {
               if (isRunPage) window.location.href = `./?${new URLSearchParams({ version: version.id, view })}`;
               else changeSelection({ ...selection, view });
             }} />
+            <a className="header-link" href="./companies.html?version=v0.5">Companies · v0.5</a>
             {view !== "tasks" && selectedTaskId && <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}&task=${encodeURIComponent(selectedTaskId)}`}>Open task</a>}
           </div>
           <div className="leaderboard-tools">
