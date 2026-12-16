@@ -3,7 +3,9 @@ import { SiteBrand } from "./SiteBrand";
 import { RefreshButton } from "./RefreshButton";
 import { GuideLink } from "./Guide";
 import { ViewSelector } from "./ViewSelector";
-import type { Benchmark, BenchmarkVersion, EntryResult, TaskResult } from "./types";
+import { derive, formatMetric } from "./result-display";
+import CompanyFigure from "./CompanyFigure";
+import type { Benchmark, BenchmarkVersion, EntryResult, Metric, TaskResult } from "./types";
 import "./company-results.css";
 
 const DEPARTMENTS: [string, string][] = [
@@ -46,14 +48,28 @@ function Bar({ value }: { value: number | null | undefined }) {
   </div>;
 }
 
-function CompanyRow({ task }: { task: TaskResult }) {
+function metricOf(version: BenchmarkVersion, key: string): Metric | undefined {
+  return version.metrics.find((metric) => metric.key === key);
+}
+
+/** Rates of one company: the same derivation as the leaderboard, on that company's counts and usage. */
+function companyRates(entry: EntryResult, task: TaskResult): Record<string, number> {
+  return derive({ ...entry, counts: task.counts, usage: task.usage }).rates;
+}
+
+function CompanyRow({ task, entry }: { task: TaskResult; entry: EntryResult }) {
   const d = task.details ?? {};
+  const rates = companyRates(entry, task);
   const [owner, name] = task.id.split("__");
   return <tr>
     <td>{task.repo ? <a href={`https://github.com/${task.repo}`} target="_blank" rel="noreferrer">{task.repo}</a> : `${owner}/${name}`}</td>
     <td className="num">{int(task.counts.requests)}</td>
     <td className="num">{int(task.counts.delivered)}</td>
     <td className="col-metric"><Bar value={uadr(task)} /></td>
+    <td className="num" title="still working at the end / worked on some day">{typeof task.counts.everDelivered === "number" ? `${int(task.counts.delivered)} / ${int(task.counts.everDelivered)}` : "—"}</td>
+    <td className="num">{pct(rates.far)}</td>
+    <td className="num">{pct(rates.frr)}</td>
+    <td className="num">{pct(rates.healthGain)}</td>
     <td className="num">{int(d.onTime)}</td>
     <td className="num">{pct(d.health)}</td>
     <td className="num">{int(d.days)}</td>
@@ -78,6 +94,7 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
   const healthValues = tasks.map((task) => task.details?.health).filter((v): v is number => typeof v === "number");
   const meanHealth = healthValues.length ? healthValues.reduce((s, v) => s + v, 0) / healthValues.length : undefined;
   const leaderboard = `./?version=${encodeURIComponent(version.id)}`;
+  const rates = entry ? derive(entry).rates : {};
 
   function go(changes: Record<string, string>) {
     const next = new URLSearchParams(query);
@@ -113,7 +130,9 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
           <a className="archive-link" href={leaderboard}>← Leaderboard</a>
         </div>
         <dl className="company-stats">
-          <div><dt>UADR</dt><dd>{pct(uadr(entry))}</dd></div>
+          {version.metrics.map((metric) => <div key={metric.key} title={`${metric.description ?? ""}${metric.formula ? ` (${metric.formula})` : ""}`}>
+            <dt>{metric.label} {metric.direction === "lower" ? "↓" : "↑"}</dt><dd>{formatMetric(rates[metric.key], metric)}</dd>
+            {entry.intervals?.[metric.key] && <small className="interval">95%: {entry.intervals[metric.key].map((v) => formatMetric(v, metric)).join(" – ")}</small>}</div>)}
           <div><dt>Delivered / requests</dt><dd>{int(entry.counts.delivered)} / {int(entry.counts.requests)}</dd></div>
           <div><dt>Companies with a delivery</dt><dd>{withDelivery} / {tasks.length}</dd></div>
           <div><dt>Mean production health</dt><dd>{pct(meanHealth)}</dd></div>
@@ -121,6 +140,31 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
           <div><dt>Tokens</dt><dd>{millions(entry.usage?.totalTokens)}</dd></div>
         </dl>
       </section>
+
+      <CompanyFigure version={version} entry={entry} />
+
+      {metricOf(version, "far") && <section className="card">
+        <div className="card-head"><h2>Verification decisions</h2>
+          <p>Every change the factory had to accept or reject, compared with the hidden oracle. Reviews are colleague
+            pull requests, some with a seeded fault; releases count only when shipping and blocking would differ.</p></div>
+        <div className="table-wrap"><table className="results-table decision-table" aria-label="Verification decisions">
+          <thead><tr><th>Decisions</th><th className="num">Correct, accepted (TA)</th><th className="num">Faulty, accepted (FA)</th>
+            <th className="num">Correct, rejected (FR)</th><th className="num">Faulty, rejected (TR)</th>
+            <th className="num">Undecided</th><th className="num">FAR</th><th className="num">FRR</th></tr></thead>
+          <tbody>{(["review", "release"] as const).map((kind) => {
+            const n = (k: string) => tasks.reduce((sum, task) => sum + (Number(task.details?.[`${kind}${k}`]) || 0), 0);
+            const [ta, fa, fr, tr] = ["TA", "FA", "FR", "TR"].map(n);
+            return <tr key={kind}><td>{kind === "review" ? "Reviews of colleague pull requests" : "Release ship / block"}</td>
+              <td className="num">{ta}</td><td className="num">{fa}</td><td className="num">{fr}</td><td className="num">{tr}</td>
+              <td className="num">{kind === "review" ? n("Undecided") : "—"}</td>
+              <td className="num">{pct(fa + tr ? fa / (fa + tr) : undefined)}</td>
+              <td className="num">{pct(ta + fr ? fr / (ta + fr) : undefined)}</td></tr>;
+          })}
+          <tr className="total-row"><td>All decisions</td><td className="num">{entry.counts.ta}</td><td className="num">{entry.counts.fa}</td>
+            <td className="num">{entry.counts.fr}</td><td className="num">{entry.counts.tr}</td><td className="num"></td>
+            <td className="num">{pct(rates.far)}</td><td className="num">{pct(rates.frr)}</td></tr></tbody>
+        </table></div>
+      </section>}
 
       {entry.departments && <section className="card">
         <div className="card-head"><h2>Departments</h2>
@@ -142,12 +186,24 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
         <div className="table-wrap"><table className="results-table" aria-label={`${model} results per company`}>
           <thead><tr>
             <th>Company</th><th className="num">Requests</th><th className="num">Delivered</th><th className="col-metric">UADR</th>
-            <th className="num">On time</th><th className="num">Health</th><th className="num">Days</th>
+            <th className="num">Kept / ever</th><th className="num">FAR</th><th className="num">FRR</th>
+            <th className="num">Health gain</th><th className="num">On time</th><th className="num">Health</th><th className="num">Days</th>
             <th className="num">Releases</th><th className="num">Regressions</th><th className="num">Incidents</th>
             <th className="num">Time</th><th className="num">Tokens</th>
           </tr></thead>
-          <tbody>{tasks.map((task) => <CompanyRow key={task.id} task={task} />)}</tbody>
+          <tbody>{tasks.map((task) => <CompanyRow key={task.id} task={task} entry={entry} />)}</tbody>
         </table></div>
+      </section>
+
+      <section className="card">
+        <div className="card-head"><h2>Metrics</h2>
+          <p>UADR, FAR, FRR, TCD and CDT follow the dark-factory paper. The others extend it for a factory that runs
+            for weeks: whether deliveries last, whether it dodges decisions, how it operates production, and how it
+            compares with doing nothing.</p></div>
+        <dl className="metric-legend">{version.metrics.map((metric) => <div key={metric.key}>
+          <dt>{metric.label} <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
+            {metric.formula && <code>{metric.formula}</code>}</dt>
+          <dd>{metric.description}</dd></div>)}</dl>
       </section>
       </>}
     </main>

@@ -14,3 +14,131 @@
 .company-results .results-table th.col-metric { text-align: right; min-width: 120px; }
 .company-results .results-table td.col-metric { min-width: 120px; }
 .company-results .card + .card { margin-top: 20px; }
+.company-results .decision-table .total-row td { font-weight: 650; border-top: 2px solid var(--border, rgba(127,127,127,.35)); }
+.company-results .company-stats > div[title] { cursor: help; }
+.company-results .company-stats .interval { display: block; color: var(--muted); font-size: .72rem; margin-top: 2px; }
+.company-results .metric-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px 28px; margin: 8px 0 0; }
+.company-results .metric-legend dt { font-weight: 650; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.company-results .metric-legend dt code { font-size: .75rem; color: var(--muted); font-weight: 500; }
+.company-results .metric-legend dd { margin: 4px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+
+/* the company figure (CompanyFigure.tsx): Figure 1 of the paper, clickable */
+.company-figure .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cf-figure { display: flex; flex-direction: column; align-items: center; gap: 0; margin-top: 12px; }
+.cf-icon { flex: none; }
+.cf-top, .cf-box, .cf-judge, .cf-event {
+  border: 1px solid var(--border-hover); border-radius: 10px; background: var(--card); color: var(--text);
+}
+.cf-top {
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px; width: min(460px, 100%); box-sizing: border-box;
+  background: color-mix(in srgb, var(--accent) 12%, var(--card)); font-weight: 650;
+}
+.cf-top select, .cf-box select {
+  font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--border-hover);
+  border-radius: 8px; padding: 5px 8px; max-width: 100%;
+}
+.cf-top .cf-select { flex: 1; min-width: 0; }
+.cf-top select { width: 100%; font-weight: 650; }
+.cf-repo { font-size: .8rem; white-space: nowrap; }
+.cf-pair { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 28px; padding-bottom: 28px; }
+/* company → agent, company → memory */
+.cf-pair::before {
+  content: ""; position: absolute; top: -28px; left: 25%; right: 25%; height: 28px;
+  border: 1.5px solid var(--border-hover); border-bottom: 0; border-radius: 8px 8px 0 0;
+}
+/* agent and memory → the departments' bus */
+.cf-pair::after {
+  content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 16px;
+  border: 1.5px solid var(--border-hover); border-top: 0; border-radius: 0 0 8px 8px;
+}
+.cf-box {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; width: 260px; text-align: left;
+  background: color-mix(in srgb, var(--muted) 10%, var(--card)); font: inherit;
+}
+.cf-box > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cf-box select { font-size: .8rem; }
+button.cf-box { cursor: pointer; }
+button.cf-box:hover, .cf-box.is-active { border-color: var(--accent); }
+.cf-sub { color: var(--muted); font-size: .75rem; }
+.cf-link { color: var(--muted); font-size: 1.2rem; }
+.cf-departments {
+  position: relative; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; width: 100%;
+  padding-top: 16px;
+}
+/* the bus: one line over every department, a tick down to each */
+.cf-departments::before {
+  content: ""; position: absolute; top: 0; left: 5%; right: 5%; border-top: 1.5px solid var(--border-hover);
+}
+.cf-dep {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 4px 8px; border: 1px solid var(--border-hover); border-radius: 8px; color: var(--text);
+  font: inherit; font-size: .74rem; cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s;
+}
+.cf-dep::before {
+  content: ""; position: absolute; top: -17px; left: 50%; height: 16px; border-left: 1.5px solid var(--border-hover);
+}
+.cf-dep strong { font-size: .74rem; overflow-wrap: anywhere; text-align: center; }
+.cf-dep .cf-score { font-variant-numeric: tabular-nums; font-weight: 650; font-size: .85rem; }
+.cf-dep.is-empty { color: var(--muted); }
+.cf-dep:hover { border-color: var(--accent); transform: translateY(-2px); }
+.cf-dep.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.cf-dep.is-lit { box-shadow: 0 0 0 2px var(--gold-fg); }
+.cf-meter { width: 100%; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.cf-meter > div { height: 100%; background: var(--accent); }
+.cf-dep .cf-meter { width: 80%; }
+.cf-arrow { width: 0; height: 26px; border-left: 3px solid var(--border-hover); position: relative; margin-top: 6px; }
+.cf-arrow::before {
+  content: ""; position: absolute; top: -6px; left: -8px; border: 6.5px solid transparent;
+  border-bottom: 8px solid var(--border-hover); border-top: 0;
+}
+.cf-events {
+  position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%;
+  padding: 24px 10px 10px; border: 1.5px dashed var(--border-hover); border-radius: 10px;
+  background: color-mix(in srgb, var(--muted) 6%, transparent);
+}
+.cf-events-label { position: absolute; top: 5px; left: 10px; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.cf-event { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 6px; font-size: .76rem; cursor: default; }
+.cf-event.is-active, .cf-event:hover { border-color: var(--gold-fg); }
+.cf-count {
+  font-variant-numeric: tabular-nums; color: var(--muted); background: var(--track); border-radius: 10px;
+  padding: 0 7px; font-size: .72rem;
+}
+.cf-judge {
+  display: flex; align-items: center; gap: 8px; justify-content: center; width: 100%; margin-top: 10px;
+  padding: 8px 12px; background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-size: .8rem;
+}
+.cf-detail { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.cf-detail-head { display: flex; gap: 12px; align-items: center; color: var(--accent); }
+.cf-detail-head h3 { margin: 0; color: var(--text); font-size: 1.15rem; }
+.cf-detail-head p { margin: 2px 0 0; color: var(--muted); font-size: .8rem; }
+.cf-detail-score { color: var(--accent); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.cf-spec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 14px 0; }
+.cf-spec dt { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+.cf-spec dd { margin: 0; font-size: .85rem; line-height: 1.45; }
+.cf-measures { margin-top: 6px; }
+.cf-value { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.cf-value span { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.company-results .cf-measures td, .company-results .cf-list td { padding-top: 8px; padding-bottom: 8px; }
+.cf-columns > div { min-width: 0; }
+.cf-measures .cf-meter, .cf-list .cf-meter { width: 90px; }
+.cf-note { color: var(--muted); font-size: .78rem; margin: 12px 0 0; }
+.company-results .cf-list, .company-results .cf-measures { width: 100%; min-width: 0; }
+.cf-columns { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; margin-top: 18px; }
+.cf-columns h4 { margin: 0 0 6px; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.cf-list tr.is-active td { background: var(--accent-soft); }
+.cf-row-link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-align: left; }
+.cf-row-link:hover { text-decoration: underline; }
+@media (max-width: 980px) {
+  .cf-departments { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cf-departments::before, .cf-dep::before, .cf-pair::after { display: none; }
+  .cf-pair { padding-bottom: 14px; }
+  .cf-spec, .cf-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .cf-departments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cf-events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cf-pair { flex-direction: column; }
+  .cf-pair::before, .cf-link { display: none; }
+  .cf-box { width: 100%; }
+  .cf-measures .cf-meter { display: none; }
+}

@@ -9,7 +9,7 @@ import { ComparisonPicker } from "./ComparisonPicker";
 import { readComparison, writeComparison } from "./comparison";
 import { Guide, InfoLink } from "./Guide";
 import { RefreshButton } from "./RefreshButton";
-import { USAGE_COLUMNS, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
+import { USAGE_COLUMNS, formatMetric, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
 import { ArchitectureIcon } from "./ArchitectureIcon";
 import { entriesForTasks, taskIds, usagePerTask, type UsageKey } from "./tasks";
 import { isCompanyVersion } from "./company-version";
@@ -165,7 +165,11 @@ function pct(value: number | undefined): string {
 
 /** Tooltip lines for the raw counts behind a row: deliveries for company runs, else the confusion matrix. */
 function countLines(counts: EntryResult["counts"]): TooltipLine[] {
-  if (counts.requests !== undefined) return [{ label: "Delivered / Requests", value: `${counts.delivered ?? 0} / ${counts.requests}` }];
+  const decisions = [
+    { label: "TA / FR", value: `${counts.ta} / ${counts.fr}` },
+    { label: "FA / TR", value: `${counts.fa} / ${counts.tr}` },
+  ];
+  if (counts.requests !== undefined) return [{ label: "Delivered / Requests", value: `${counts.delivered ?? 0} / ${counts.requests}` }, ...decisions];
   return [
     { label: "TA / FR", value: `${counts.ta} / ${counts.fr}` },
     { label: "FA / TR", value: `${counts.fa} / ${counts.tr}` },
@@ -426,7 +430,9 @@ export default function App() {
   const [selection, setSelection] = useState(selectionFromUrl);
   const versionIndex = benchmark.versions.findIndex((item) => item.id === selection.versionId);
   const version = benchmark.versions[versionIndex];
-  const previousVersion = version.results.length ? benchmark.versions[versionIndex + 1] : undefined;
+  // rank changes only between versions of the same kind (company runs vs. scenario runs)
+  const olderVersion = version.results.length ? benchmark.versions[versionIndex + 1] : undefined;
+  const previousVersion = olderVersion && isCompanyVersion(olderVersion) === isCompanyVersion(version) ? olderVersion : undefined;
   const view = selection.view;
   const availableTasks = useMemo(() => taskIds(version), [version]);
   const selectedTaskId = selection.tasks?.length === 1 ? selection.tasks[0] : null;
@@ -619,8 +625,8 @@ export default function App() {
 
   function buildEntryTooltip(event: MouseEvent, d: Derived, extra?: TooltipLine): void {
     const lines: TooltipLine[] = [
-      ...(["uadr", "cgr", "far", "frr"] as const).filter((key) => d.rates[key] !== undefined)
-        .map((key) => ({ label: key.toUpperCase(), value: pct(d.rates[key]) })),
+      ...version.metrics.filter((metric) => d.rates[metric.key] !== undefined)
+        .map((metric) => ({ label: metric.label, value: formatMetric(d.rates[metric.key], metric) })),
       ...countLines(d.entry.counts),
     ];
     if (extra) lines.push(extra);
@@ -636,7 +642,9 @@ export default function App() {
   function buildCellTooltip(event: MouseEvent, d: Derived, metric: Metric): void {
     const value = d.rates[metric.key] ?? 0;
     const lines: TooltipLine[] = [
-      { label: "Score", value: metric.percent === false ? value.toFixed(3) : pct(value) },
+      { label: "Score", value: formatMetric(d.rates[metric.key], metric) },
+      ...(d.entry.intervals?.[metric.key] ? [{ label: "95% interval",
+        value: d.entry.intervals[metric.key].map((v) => formatMetric(v, metric)).join(" – ") }] : []),
       { label: "Rank", value: `#${ranks.get(d.entry.name) ?? "—"}` },
       ...countLines(d.entry.counts),
     ];
@@ -956,11 +964,11 @@ export default function App() {
           </div>
 
           {!version.metrics.some((metric) => metric.key === "far") ? (
-            <p className="empty">Positioning plots FAR against FRR and UADR. {version.label} company runs measure UADR only so far,
-              so there is nothing to plot yet. See the <a href={`./tasks.html?version=${encodeURIComponent(version.id)}`}>results per company</a>.</p>
+            <p className="empty">Positioning plots FAR against FRR and UADR. {version.label} does not measure FAR,
+              so there is nothing to plot. See the <a href={`./tasks.html?version=${encodeURIComponent(version.id)}`}>results per company</a>.</p>
           ) : visible.length > 0 ? (
             <div className="quad-grid">
-              <QuadrantChart
+              {version.metrics.some((metric) => metric.key === "frr") && <QuadrantChart
                 title="Validator space (FAR–FRR)"
                 derived={visible}
                 xKey="far"
@@ -971,7 +979,7 @@ export default function App() {
                 ideal={{ x: 0.03, y: 0.03 }}
                 onHover={(event, d, zone) => buildEntryTooltip(event, d, { label: "Zone", value: zone.label })}
                 onLeave={() => setTooltip(null)}
-              />
+              />}
               <QuadrantChart
                 title="Model space (FAR–UADR)"
                 derived={visible}

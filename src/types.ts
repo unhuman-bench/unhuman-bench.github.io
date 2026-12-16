@@ -10,6 +10,10 @@ export interface Metric {
   percent?: boolean;
   /** Optional formula shown in tooltips. */
   formula?: string;
+  /** How a non-percent value is shown: "tokens" (compact, e.g. 32.1M) or "rate" (2 decimals). */
+  format?: "tokens" | "rate";
+  /** Unit appended to a non-percent value, e.g. "/h". */
+  unit?: string;
 }
 
 /** Confusion matrix counts for a factory's accept/reject decisions. */
@@ -27,6 +31,9 @@ export interface Counts {
   requests?: number;
   /** Company runs: requests whose hidden tests pass in production at the end. */
   delivered?: number;
+  /** Company runs: further counts that add up across companies (everDelivered, undecided, reviewPrs,
+   *  deploys, deploysFailed, incidents, restoreDays, healthGainNum, healthGainDen). */
+  [count: string]: number | undefined;
 }
 
 /** Totals covering every episode in a row or task; omitted fields were not recorded. */
@@ -49,6 +56,10 @@ export interface TaskResult {
   details?: Record<string, number | null | undefined>;
   /** Company runs: score of each department, 0-1 (null = not measured for this company). */
   departments?: Record<string, number | null>;
+  /** company runs: each department measure as [numerator, denominator] (pooled over companies on the site) */
+  measures?: Record<string, [number, number]>;
+  /** company runs: the real events the company met (colleagues' pull requests, users, advisories, …) */
+  events?: Record<string, number>;
 }
 
 export interface EntryResult {
@@ -62,6 +73,8 @@ export interface EntryResult {
   notes?: string;
   /** Company runs: mean department scores over the companies that measure them. */
   departments?: Record<string, number | null>;
+  /** 95% intervals of some metrics, e.g. { uadr: [0.02, 0.11] } (bootstrap over companies). */
+  intervals?: Record<string, [number, number]>;
 }
 
 export interface BenchmarkVersion {

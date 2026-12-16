@@ -10,7 +10,7 @@ export function entriesForTask(version: BenchmarkVersion, taskId: string | null)
   if (taskId === null) return version.results;
   return version.results.flatMap((entry) => {
     const task = entry.tasks?.find((item) => item.id === taskId);
-    return task ? [{ ...entry, counts: task.counts, usage: task.usage, taskRuns: task.runs, tasks: [task] }] : [];
+    return task ? [{ ...entry, intervals: undefined, counts: task.counts, usage: task.usage, taskRuns: task.runs, tasks: [task] }] : [];
   });
 }
 
@@ -23,9 +23,10 @@ export function entriesForTasks(version: BenchmarkVersion, selected: string[] | 
     if (!tasks.length) return [];
     const counts: Counts = { ta: 0, fa: 0, fr: 0, tr: 0 };
     for (const task of tasks) for (const key of ["ta", "fa", "fr", "tr"] as const) counts[key] += task.counts[key];
-    if (tasks.every((task) => task.counts.requests !== undefined)) {
-      counts.requests = tasks.reduce((sum, task) => sum + (task.counts.requests ?? 0), 0);
-      counts.delivered = tasks.reduce((sum, task) => sum + (task.counts.delivered ?? 0), 0);
+    // company runs: every other count that all selected companies record adds up
+    for (const key of Object.keys(tasks[0].counts)) {
+      if (["ta", "fa", "fr", "tr"].includes(key) || !tasks.every((task) => typeof task.counts[key] === "number")) continue;
+      counts[key] = tasks.reduce((sum, task) => sum + (task.counts[key] ?? 0), 0);
     }
     const usage: UsageTotals = {};
     for (const key of ["factorySeconds", "totalTokens", "costUsd"] as const) {
@@ -34,7 +35,7 @@ export function entriesForTasks(version: BenchmarkVersion, selected: string[] | 
         usage[key] = values.reduce((sum, value) => sum + value, 0);
       }
     }
-    return [{ ...entry, counts, usage, taskRuns: tasks.reduce((sum, task) => sum + task.runs, 0), tasks }];
+    return [{ ...entry, intervals: undefined, counts, usage, taskRuns: tasks.reduce((sum, task) => sum + task.runs, 0), tasks }];
   });
 }
 

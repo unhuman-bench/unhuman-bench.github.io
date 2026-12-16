@@ -39,7 +39,30 @@ export function ProviderLogo({ provider }: { provider: string }) {
 export function derive(entry: EntryResult): { entry: EntryResult; rates: Record<string, number> } {
   const { ta, fa, fr, tr, requests, delivered } = entry.counts;
   if (requests !== undefined) {
-    return { entry, rates: { uadr: requests ? (delivered ?? 0) / requests : 0 } };
+    // company runs: UADR from deliveries; FAR/FRR from the verification decisions (reviews of colleague
+    // pull requests, some with seeded faults, and release ship/block decisions); cost from usage
+    const rates: Record<string, number> = { uadr: requests ? (delivered ?? 0) / requests : 0 };
+    if (fa + tr) rates.far = fa / (fa + tr);
+    if (ta + fr) rates.frr = fr / (ta + fr);
+    const c = entry.counts;
+    const ratio = (key: string, num: number | undefined, den: number | undefined) => {
+      if (typeof num === "number" && typeof den === "number" && den > 0) rates[key] = num / den;
+    };
+    ratio("durability", c.delivered, c.everDelivered);
+    ratio("abstention", c.undecided, c.reviewPrs);
+    ratio("cfr", c.deploysFailed, c.deploys);
+    ratio("mttr", c.restoreDays, c.incidents);
+    ratio("healthGain", c.healthGainNum, c.healthGainDen);
+    // runs that record per-change data: CGR, severity-weighted FAR, TWR
+    if (typeof c.ownTa === "number") {
+      ratio("cgr", c.ownTa + (c.ownFr ?? 0), c.ownTa + (c.ownFa ?? 0) + (c.ownFr ?? 0) + (c.ownTr ?? 0));
+      ratio("sevFar", c.sevFa, (c.sevFa ?? 0) + (c.sevTr ?? 0));
+    }
+    ratio("twr", c.tokWaste, c.tokChanges);
+    const tokens = entry.usage?.totalTokens, seconds = entry.usage?.factorySeconds;
+    if (delivered && typeof tokens === "number") rates.tcd = tokens / delivered;
+    if (typeof seconds === "number" && seconds > 0) rates.cdt = (delivered ?? 0) / (seconds / 3600);
+    return { entry, rates };
   }
   const n = ta + fa + fr + tr;
   const farDen = fa + tr;
@@ -55,9 +78,20 @@ export function derive(entry: EntryResult): { entry: EntryResult; rates: Record<
   };
 }
 
+/** A metric value as text: a percentage, compact tokens, or a number with its unit ("—" when missing). */
+export function formatMetric(value: number | undefined, metric: Metric): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  if (metric.percent !== false) return `${(value * 100).toFixed(1)}%`;
+  if (metric.format === "tokens") {
+    const [div, suffix] = value >= 1e9 ? [1e9, "B"] : value >= 1e6 ? [1e6, "M"] : value >= 1e3 ? [1e3, "K"] : [1, ""];
+    return `${(value / div).toFixed(div === 1 ? 0 : 1)}${suffix}${metric.unit ?? ""}`;
+  }
+  return `${value.toFixed(metric.format === "rate" ? 2 : 3)}${metric.unit ?? ""}`;
+}
+
 export function MetricScore({ value, metric }: { value: number | undefined; metric: Metric }) {
   if (typeof value !== "number" || !Number.isFinite(value)) return <>—</>;
-  if (metric.percent === false) return <>{value.toFixed(3)}</>;
+  if (metric.percent === false) return <>{formatMetric(value, metric)}</>;
 
   return (
     <div className="metric-score">
