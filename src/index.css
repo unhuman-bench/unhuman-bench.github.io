@@ -1303,3 +1303,8 @@ h1 .site-brand {
   .comparison-picker > summary { justify-content: space-between; }
   .comparison-picker:nth-child(odd) .comparison-options { left: 0; right: auto; }
 }
+
+/* phones: the leaderboard keeps rank, model and the scores; architecture, provider and usage columns go */
+@media (max-width: 640px) {
+  .results-table .col-architecture, .results-table .col-provider, .results-table .col-usage { display: none; }
+}

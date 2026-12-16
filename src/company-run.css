@@ -329,3 +329,8 @@
   .gh-log { padding-left: 16px; }
   .gh-box-summary { margin-left: 0; width: 100%; }
 }
+@media (max-width: 760px) {
+  .gh-row-main.is-expandable { position: relative; padding-right: 36px; }
+  .gh-row-main.is-expandable > .gh-chevron { position: absolute; top: 13px; right: 12px; margin: 0; }
+  .gh-row-right:empty { display: none; }
+}

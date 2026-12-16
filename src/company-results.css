@@ -230,3 +230,13 @@ button.cf-box:hover, .cf-box.is-active { border-color: var(--accent); }
   .cl-metrics > div { grid-template-columns: 1fr auto; }
   .cl-metric-def { grid-column: 1 / -1; }
 }
+
+/* phones */
+.co-title { flex-wrap: wrap; row-gap: 2px; }
+.co-gh { white-space: nowrap; }
+@media (max-width: 760px) {
+  .cl-box .gh-box-summary { margin-left: auto; width: auto; }
+  .co-head { padding: 16px; }
+  .co-title h2 { font-size: 1.25rem; }
+  .cf-detail-score { font-size: 1.3rem; }
+}
