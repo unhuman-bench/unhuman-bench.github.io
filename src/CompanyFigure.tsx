@@ -84,7 +84,7 @@ const EVENTS: { key: string; label: string; hint: string; departments: string[] 
   { key: "handover", label: "Handover", hint: "the engineer's private notes are wiped once", departments: ["memory"] },
 ];
 
-const ALL = "all";
+export const ALL = "all";
 
 function modelOf(entry: EntryResult): string {
   return entry.name.split(" · ")[0];
@@ -131,22 +131,40 @@ function Meter({ value }: { value: number | null }) {
   </div>;
 }
 
-function shade(value: number | null): string {
+export function shade(value: number | null): string {
   return value === null ? "var(--track)" : `color-mix(in srgb, var(--accent) ${Math.round(6 + 38 * value)}%, var(--card))`;
 }
 
-export default function CompanyFigure({ version, entry }: { version: BenchmarkVersion; entry: EntryResult }) {
+/** The figure's departments in order, for the per-company strip on the results page. */
+export const DEPARTMENT_ORDER: [string, string][] = DEPARTMENTS.map((d) => [d.key, d.label]);
+
+/** The company named in the address (?company=), if this model ran it; else every company. */
+export function companyFromQuery(entry: EntryResult | undefined): string {
+  const wanted = new URLSearchParams(location.search).get("company");
+  return wanted && entry?.tasks?.some((task) => task.id === wanted) ? wanted : ALL;
+}
+
+export default function CompanyFigure({ version, entry, company, onCompanyChange }: {
+  version: BenchmarkVersion; entry: EntryResult; company: string; onCompanyChange: (company: string) => void;
+}) {
   const query = new URLSearchParams(location.search);
   const tasks = [...(entry.tasks ?? [])].sort((a, b) => repoOf(a).localeCompare(repoOf(b)));
-  const [company, setCompany] = useState(() => {
-    const wanted = query.get("company");
-    return wanted && tasks.some((task) => task.id === wanted) ? wanted : ALL;
-  });
+  const setCompany = onCompanyChange;
   const [department, setDepartment] = useState(() => {
     const wanted = query.get("department");
     return DEPARTMENTS.some((d) => d.key === wanted) ? wanted! : "engineering";
   });
   const [event, setEvent] = useState<string | null>(null);
+
+  // the company list can open a department directly (a click on a cell of a company's department strip)
+  useEffect(() => {
+    const open = (e: Event) => {
+      const key = (e as CustomEvent<string>).detail;
+      if (DEPARTMENTS.some((d) => d.key === key)) setDepartment(key);
+    };
+    window.addEventListener("company-figure:department", open);
+    return () => window.removeEventListener("company-figure:department", open);
+  }, []);
 
   // the selection is in the address, so a view can be shared and survives a model switch
   useEffect(() => {
@@ -169,10 +187,10 @@ export default function CompanyFigure({ version, entry }: { version: BenchmarkVe
     location.assign(`./model.html?${next}`);
   }
 
-  return <section className="card company-figure" aria-label="The unhuman company">
+  return <section id="company-figure" className="card company-figure" aria-label="The unhuman company">
     <div className="card-head">
       <h2>The company</h2>
-      <p>One agent with one memory staffs all ten departments. Pick a company and a model, then click a department.</p>
+      <p>One agent with one memory staffs all ten departments. Pick a company (here or in the list above) and a model, then click a department.</p>
     </div>
 
     <div className="cf-figure">

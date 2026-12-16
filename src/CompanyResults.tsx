@@ -1,10 +1,10 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SiteBrand } from "./SiteBrand";
 import { RefreshButton } from "./RefreshButton";
 import { GuideLink } from "./Guide";
 import { ViewSelector } from "./ViewSelector";
 import { derive, formatMetric } from "./result-display";
-import CompanyFigure from "./CompanyFigure";
+import CompanyFigure, { ALL, companyFromQuery, DEPARTMENT_ORDER, shade } from "./CompanyFigure";
 import type { Benchmark, BenchmarkVersion, EntryResult, Metric, TaskResult } from "./types";
 import "./company-results.css";
 
@@ -57,12 +57,31 @@ function companyRates(entry: EntryResult, task: TaskResult): Record<string, numb
   return derive({ ...entry, counts: task.counts, usage: task.usage }).rates;
 }
 
-function CompanyRow({ task, entry }: { task: TaskResult; entry: EntryResult }) {
+/** One small cell per department, shaded by its score; a click opens that department in the figure. */
+function DepartmentStrip({ task, onPick }: { task: TaskResult; onPick: (department: string) => void }) {
+  return <div className="dep-strip" role="group" aria-label={`Departments of ${task.repo ?? task.id}`}>
+    {DEPARTMENT_ORDER.map(([key, label]) => {
+      const v = task.departments?.[key];
+      const value = typeof v === "number" ? v : null;
+      return <button key={key} type="button" className={value === null ? "is-empty" : ""} style={{ background: shade(value) }}
+        title={`${label}: ${value === null ? "not measured" : pct(value)}`} aria-label={`${label}: ${value === null ? "not measured" : pct(value)}`}
+        onClick={(event) => { event.stopPropagation(); onPick(key); }} />;
+    })}
+  </div>;
+}
+
+function CompanyRow({ task, entry, selected, onSelect }: {
+  task: TaskResult; entry: EntryResult; selected: boolean; onSelect: (department?: string) => void;
+}) {
   const d = task.details ?? {};
   const rates = companyRates(entry, task);
-  const [owner, name] = task.id.split("__");
-  return <tr>
-    <td>{task.repo ? <a href={`https://github.com/${task.repo}`} target="_blank" rel="noreferrer">{task.repo}</a> : `${owner}/${name}`}</td>
+  const repo = task.repo ?? task.id.replace("__", "/");
+  return <tr className={`company-row${selected ? " is-active" : ""}`} onClick={() => onSelect()} aria-selected={selected}>
+    <td><button type="button" className="cf-row-link" onClick={(event) => { event.stopPropagation(); onSelect(); }}
+      title="Show this company in the figure">{repo}</button>
+      {task.repo && <a className="repo-out" href={`https://github.com/${task.repo}`} target="_blank" rel="noreferrer"
+        onClick={(event) => event.stopPropagation()} aria-label={`${task.repo} on GitHub`}>↗</a>}</td>
+    <td><DepartmentStrip task={task} onPick={(department) => onSelect(department)} /></td>
     <td className="num">{int(task.counts.requests)}</td>
     <td className="num">{int(task.counts.delivered)}</td>
     <td className="col-metric"><Bar value={uadr(task)} /></td>
@@ -95,6 +114,19 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
   const meanHealth = healthValues.length ? healthValues.reduce((s, v) => s + v, 0) / healthValues.length : undefined;
   const leaderboard = `./?version=${encodeURIComponent(version.id)}`;
   const rates = entry ? derive(entry).rates : {};
+  const [company, setCompany] = useState(() => companyFromQuery(entry));
+
+  /** Show one company (and optionally one department) in the figure, and bring the figure into view. */
+  function showCompany(id: string, department?: string) {
+    setCompany(id);
+    if (department) {
+      const next = new URLSearchParams(location.search);
+      next.set("department", department);
+      history.replaceState(null, "", `${location.pathname}?${next}`);
+      window.dispatchEvent(new CustomEvent("company-figure:department", { detail: department }));
+    }
+    requestAnimationFrame(() => document.getElementById("company-figure")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
 
   function go(changes: Record<string, string>) {
     const next = new URLSearchParams(query);
@@ -141,7 +173,26 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
         </dl>
       </section>
 
-      <CompanyFigure version={version} entry={entry} />
+      <section className="card">
+        <div className="card-head"><h2>Companies</h2>
+          <p>Click a company to see it in the figure below, with its ten departments; click a cell of its
+            department strip to open that department. UADR = requests whose hidden tests pass in production at the end
+            of the run, over requests. “On time” counts requests that passed on their due day (some broke again later).</p>
+          {company !== ALL && <button type="button" className="archive-link cf-row-link" onClick={() => showCompany(ALL)}>Show all companies</button>}</div>
+        <div className="table-wrap"><table className="results-table" aria-label={`${model} results per company`}>
+          <thead><tr>
+            <th>Company</th><th>Departments</th><th className="num">Requests</th><th className="num">Delivered</th><th className="col-metric">UADR</th>
+            <th className="num">Kept / ever</th><th className="num">FAR</th><th className="num">FRR</th>
+            <th className="num">Health gain</th><th className="num">On time</th><th className="num">Health</th><th className="num">Days</th>
+            <th className="num">Releases</th><th className="num">Regressions</th><th className="num">Incidents</th>
+            <th className="num">Time</th><th className="num">Tokens</th>
+          </tr></thead>
+          <tbody>{tasks.map((task) => <CompanyRow key={task.id} task={task} entry={entry} selected={task.id === company}
+            onSelect={(department) => showCompany(task.id, department)} />)}</tbody>
+        </table></div>
+      </section>
+
+      <CompanyFigure version={version} entry={entry} company={company} onCompanyChange={setCompany} />
 
       {metricOf(version, "far") && <section className="card">
         <div className="card-head"><h2>Verification decisions</h2>
@@ -178,22 +229,6 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
           })}</tbody>
         </table></div>
       </section>}
-
-      <section className="card">
-        <div className="card-head"><h2>Companies</h2>
-          <p>UADR = requests whose hidden tests pass in production at the end of the run, over requests.
-            “On time” counts requests that passed on their due day (some broke again later).</p></div>
-        <div className="table-wrap"><table className="results-table" aria-label={`${model} results per company`}>
-          <thead><tr>
-            <th>Company</th><th className="num">Requests</th><th className="num">Delivered</th><th className="col-metric">UADR</th>
-            <th className="num">Kept / ever</th><th className="num">FAR</th><th className="num">FRR</th>
-            <th className="num">Health gain</th><th className="num">On time</th><th className="num">Health</th><th className="num">Days</th>
-            <th className="num">Releases</th><th className="num">Regressions</th><th className="num">Incidents</th>
-            <th className="num">Time</th><th className="num">Tokens</th>
-          </tr></thead>
-          <tbody>{tasks.map((task) => <CompanyRow key={task.id} task={task} entry={entry} />)}</tbody>
-        </table></div>
-      </section>
 
       <section className="card">
         <div className="card-head"><h2>Metrics</h2>

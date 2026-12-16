@@ -142,3 +142,18 @@ button.cf-box:hover, .cf-box.is-active { border-color: var(--accent); }
   .cf-box { width: 100%; }
   .cf-measures .cf-meter { display: none; }
 }
+
+/* the company list (CompanyResults.tsx): a row opens that company in the figure */
+.company-results .company-row { cursor: pointer; }
+.company-results .company-row:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.company-results .company-row.is-active td { background: var(--accent-soft); }
+.company-results .company-row.is-active .cf-row-link { font-weight: 650; }
+.repo-out { margin-left: 6px; font-size: .75rem; color: var(--muted); text-decoration: none; }
+.repo-out:hover { color: var(--accent); }
+.dep-strip { display: grid; grid-template-columns: repeat(10, 12px); gap: 2px; }
+.dep-strip button {
+  width: 12px; height: 16px; padding: 0; border: 1px solid var(--border-hover); border-radius: 3px; cursor: pointer;
+}
+.dep-strip button.is-empty { opacity: .45; }
+.dep-strip button:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.company-figure { scroll-margin-top: 16px; }
