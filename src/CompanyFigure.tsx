@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { BenchmarkVersion, EntryResult, TaskResult } from "./types";
+import { DepartmentWork, type CompanyRun } from "./CompanyRun";
 
 /** Figure 1 of the UnhumanBench paper (the unhuman company), clickable: pick a company and a model,
  *  click a department to see how the model ran it — its measures, every company, every model. */
@@ -144,8 +145,9 @@ export function companyFromQuery(entry: EntryResult | undefined): string {
   return wanted && entry?.tasks?.some((task) => task.id === wanted) ? wanted : ALL;
 }
 
-export default function CompanyFigure({ version, entry, company, onCompanyChange }: {
+export default function CompanyFigure({ version, entry, company, onCompanyChange, run, runError }: {
   version: BenchmarkVersion; entry: EntryResult; company: string; onCompanyChange: (company: string) => void;
+  run?: CompanyRun; runError?: string;
 }) {
   const query = new URLSearchParams(location.search);
   const tasks = [...(entry.tasks ?? [])].sort((a, b) => repoOf(a).localeCompare(repoOf(b)));
@@ -155,16 +157,6 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
     return DEPARTMENTS.some((d) => d.key === wanted) ? wanted! : "engineering";
   });
   const [event, setEvent] = useState<string | null>(null);
-
-  // the company list can open a department directly (a click on a cell of a company's department strip)
-  useEffect(() => {
-    const open = (e: Event) => {
-      const key = (e as CustomEvent<string>).detail;
-      if (DEPARTMENTS.some((d) => d.key === key)) setDepartment(key);
-    };
-    window.addEventListener("company-figure:department", open);
-    return () => window.removeEventListener("company-figure:department", open);
-  }, []);
 
   // the selection is in the address, so a view can be shared and survives a model switch
   useEffect(() => {
@@ -190,7 +182,8 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
   return <section id="company-figure" className="card company-figure" aria-label="The unhuman company">
     <div className="card-head">
       <h2>The company</h2>
-      <p>One agent with one memory staffs all ten departments. Pick a company (here or in the list above) and a model, then click a department.</p>
+      <p>One agent with one memory staffs all ten departments. Click a department to see what came in, what the
+        model did, and what the program decided.</p>
     </div>
 
     <div className="cf-figure">
@@ -198,7 +191,6 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
         <Icon name="company" size={22} />
         <label className="cf-select"><span className="sr-only">Company</span>
           <select aria-label="Company" value={company} onChange={(e) => setCompany(e.target.value)}>
-            <option value={ALL}>All {tasks.length} companies</option>
             {tasks.map((t) => <option key={t.id} value={t.id}>{repoOf(t)}</option>)}
           </select>
         </label>
@@ -275,22 +267,15 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
             <td className="col-metric"><div className="cf-value"><span>{pct(value)}</span><Meter value={value} /></div></td></tr>;
         })}</tbody>
       </table></div>
-      {company === ALL && <p className="cf-note">Measures pool the counts of every company; the department score is the
-        mean of the companies' scores, so the two can differ.</p>}
+
+      <div className="cf-work">
+        <h4>Input → model's output → verdict</h4>
+        {run ? <DepartmentWork department={dep.key} run={run} />
+          : runError ? <p className="cf-note">The record of this run is not published ({runError}).</p>
+          : <p className="cf-note" role="status">Loading the run…</p>}
+      </div>
 
       <div className="cf-columns">
-        <div>
-          <h4>By company</h4>
-          <div className="table-wrap"><table className="results-table cf-list" aria-label={`${dep.label} by company`}>
-            <tbody>{tasks.map((t) => {
-              const value = departmentScore(entry, t.id, dep.key);
-              return <tr key={t.id} className={t.id === company ? "is-active" : ""}>
-                <td><button type="button" className="cf-row-link" onClick={() => setCompany(t.id === company ? ALL : t.id)}>{repoOf(t)}</button></td>
-                <td className="col-metric"><div className="cf-value"><span>{pct(value)}</span><Meter value={value} /></div></td>
-              </tr>;
-            })}</tbody>
-          </table></div>
-        </div>
         <div>
           <h4>By model</h4>
           <div className="table-wrap"><table className="results-table cf-list" aria-label={`${dep.label} by model`}>

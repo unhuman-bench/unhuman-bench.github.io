@@ -40,6 +40,7 @@ and committed, so the site never needs access to them at build time.
 | Release | Command | Writes |
 |---|---|---|
 | v0.5 (companies) | `python3 scripts/import_world.py` | `src/data/results.json` |
+| v0.5 inputs and outputs (each company's tickets, pull requests, inbox, commands) | `python3 scripts/export_company_runs.py` | `public/runs/v0.5/<model>/<company>.json.gz` |
 | v0.3 (scenarios) | `python3 scripts/import_results.py --release v0.3` | `src/data/results.json` |
 | v0.3 task files and answers | `python3 scripts/import_tasks.py --release v0.3 --tasks ../unhuman-bench --results ../unhuman-bench-run/results` | `public/tasks/v0.3/` |
 | example company | `python3 scripts/import_companies.py --source ../unhuman-bench-v0.5-example` | `public/companies/v0.5/` |
