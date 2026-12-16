@@ -7,6 +7,7 @@ import { derive, formatMetric } from "./result-display";
 import CompanyFigure, { ALL, companyFromQuery } from "./CompanyFigure";
 import { DayByDay, Octicon, useCompanyRun } from "./CompanyRun";
 import type { Benchmark, BenchmarkVersion, EntryResult, Metric, TaskResult } from "./types";
+import { SiteFooter } from "./Landing";
 import "./company-results.css";
 
 const DEPARTMENTS: [string, string][] = [
@@ -204,6 +205,7 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
       </div>
       </>}
     </main>
+    <SiteFooter versionId={version.id} />
   </div>;
 }
 

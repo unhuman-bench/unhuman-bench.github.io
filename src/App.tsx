@@ -3,6 +3,7 @@ import { BenchmarkActions } from "./BenchmarkDownload";
 import { Filters } from "./Filters";
 import { SiteBrand } from "./SiteBrand";
 import { SiteHeader, SunIcon, MoonIcon } from "./SiteHeader";
+import { LandingHero, LandingSections, SiteFooter } from "./Landing";
 import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
 import { ComparisonPicker } from "./ComparisonPicker";
@@ -790,9 +791,11 @@ export default function App() {
       {view !== "tasks" && selectedTaskId && <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}&task=${encodeURIComponent(selectedTaskId)}`}>Open task</a>}
       </SiteHeader>
 
-      {!isRunPage && <BenchmarkActions versionId={version.id} />}
+      {!isRunPage && (view === "table" && isCompanyVersion(version)
+        ? <LandingHero version={version} actions={<BenchmarkActions versionId={version.id} />} />
+        : <BenchmarkActions versionId={version.id} />)}
       {isRunPage ? <Suspense fallback={<p role="status">Loading run instructions…</p>}><RunBenchmark key={version.id} version={version} /></Suspense> : view === "tasks" ? <Suspense fallback={<p role="status">Loading tasks…</p>}><TaskCatalog versionId={version.id} /></Suspense> : view === "table" ? (
-        <section className="card">
+        <section className="card" id="leaderboard">
           <div className="card-head comparison-head">
             <h2>
               Leaderboard
@@ -999,9 +1002,9 @@ export default function App() {
         </section>
       )}
 
-      <footer className="footer">
-        <span>© 2026 unhuman-bench</span>
-      </footer>
+      {!isRunPage && view === "table" && isCompanyVersion(version) && <LandingSections version={version} />}
+
+      <SiteFooter versionId={version.id} />
 
       {tooltip ? (
         <div
