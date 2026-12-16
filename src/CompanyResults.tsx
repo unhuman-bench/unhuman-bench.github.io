@@ -5,7 +5,7 @@ import { GuideLink } from "./Guide";
 import { ViewSelector } from "./ViewSelector";
 import { derive, formatMetric } from "./result-display";
 import CompanyFigure, { ALL, companyFromQuery } from "./CompanyFigure";
-import { DayByDay, useCompanyRun } from "./CompanyRun";
+import { DayByDay, Octicon, useCompanyRun } from "./CompanyRun";
 import type { Benchmark, BenchmarkVersion, EntryResult, Metric, TaskResult } from "./types";
 import "./company-results.css";
 
@@ -58,33 +58,29 @@ function companyRates(entry: EntryResult, task: TaskResult): Record<string, numb
   return derive({ ...entry, counts: task.counts, usage: task.usage }).rates;
 }
 
-function CompanyRow({ task, entry, selected, onSelect }: {
-  task: TaskResult; entry: EntryResult; selected: boolean; onSelect: (department?: string) => void;
-}) {
+function CompanyItem({ task, href }: { task: TaskResult; href: string }) {
   const d = task.details ?? {};
-  const rates = companyRates(entry, task);
   const repo = task.repo ?? task.id.replace("__", "/");
-  return <tr className={`company-row${selected ? " is-active" : ""}`} onClick={() => onSelect()} aria-selected={selected}>
-    <td><button type="button" className="cf-row-link" onClick={(event) => { event.stopPropagation(); onSelect(); }}
-      title="Open this company: its departments, inputs and outputs">{repo}</button>
-      {task.repo && <a className="repo-out" href={`https://github.com/${task.repo}`} target="_blank" rel="noreferrer"
-        onClick={(event) => event.stopPropagation()} aria-label={`${task.repo} on GitHub`}>↗</a>}</td>
-    <td className="num">{int(task.counts.requests)}</td>
-    <td className="num">{int(task.counts.delivered)}</td>
-    <td className="col-metric"><Bar value={uadr(task)} /></td>
-    <td className="num" title="still working at the end / worked on some day">{typeof task.counts.everDelivered === "number" ? `${int(task.counts.delivered)} / ${int(task.counts.everDelivered)}` : "—"}</td>
-    <td className="num">{pct(rates.far)}</td>
-    <td className="num">{pct(rates.frr)}</td>
-    <td className="num">{pct(rates.healthGain)}</td>
-    <td className="num">{int(d.onTime)}</td>
-    <td className="num">{pct(d.health)}</td>
-    <td className="num">{int(d.days)}</td>
-    <td className="num">{int(d.releases)}</td>
-    <td className="num">{int(d.regressions)}</td>
-    <td className="num">{int(d.incidents)}</td>
-    <td className="num">{hours(task.usage?.factorySeconds)}</td>
-    <td className="num">{millions(task.usage?.totalTokens)}</td>
-  </tr>;
+  const [owner, name] = repo.includes("/") ? repo.split("/", 2) : ["", repo];
+  const value = uadr(task);
+  return <li className="cl-item">
+    <a href={href} className="cl-link">
+      <Octicon name="repo" className="cl-icon" />
+      <div className="cl-text">
+        <div className="cl-name">{owner && <span className="cl-owner">{owner} / </span>}<strong>{name}</strong></div>
+        <div className="cl-meta">
+          <span>{int(d.days)} days</span>
+          <span><span className={`cl-dot${(d.health ?? 0) < 0.9 ? " is-low" : ""}`} />{pct(d.health)} healthy</span>
+          <span>{int(d.releases)} releases</span>
+          <span>{int(task.counts.delivered)}/{int(task.counts.requests)} delivered</span>
+        </div>
+      </div>
+      <div className="cl-score">
+        <span className={value > 0 ? "" : "is-zero"}>{pct(value)}</span>
+        <div className="cl-track" aria-hidden="true"><div style={{ width: `${Math.min(1, value) * 100}%` }} /></div>
+      </div>
+    </a>
+  </li>;
 }
 
 export default function CompanyResults({ benchmark, version, themeControl }: {
@@ -139,88 +135,73 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
       {!entry ? <section className="card"><p className="empty">No model runs recorded for {version.label} yet.</p>
         <a href={leaderboard}>← Leaderboard</a></section>
       : companyTask ? <CompanyPage version={version} entry={entry} task={companyTask} onCompanyChange={showCompany} /> : <>
-      <section className="card">
-        <div className="card-head">
-          <h2>{model}</h2>
-          <p>{entry.provider} · {version.label} · {tasks.length} companies · updated {version.updated}</p>
-          <a className="archive-link" href={leaderboard}>← Leaderboard</a>
-        </div>
-        <dl className="company-stats">
-          {version.metrics.map((metric) => <div key={metric.key} title={`${metric.description ?? ""}${metric.formula ? ` (${metric.formula})` : ""}`}>
-            <dt>{metric.label} {metric.direction === "lower" ? "↓" : "↑"}</dt><dd>{formatMetric(rates[metric.key], metric)}</dd>
-            {entry.intervals?.[metric.key] && <small className="interval">95%: {entry.intervals[metric.key].map((v) => formatMetric(v, metric)).join(" – ")}</small>}</div>)}
-          <div><dt>Delivered / requests</dt><dd>{int(entry.counts.delivered)} / {int(entry.counts.requests)}</dd></div>
-          <div><dt>Companies with a delivery</dt><dd>{withDelivery} / {tasks.length}</dd></div>
-          <div><dt>Mean production health</dt><dd>{pct(meanHealth)}</dd></div>
-          <div><dt>Run time</dt><dd>{hours(entry.usage?.factorySeconds)}</dd></div>
+      <section className="card co-head">
+        <nav className="co-crumbs" aria-label="Breadcrumb">
+          <a href={leaderboard}>Leaderboard</a><span aria-hidden="true">/</span><span>{version.label}</span>
+        </nav>
+        <div className="co-title"><h2>{model}</h2><span className="co-gh">{entry.provider}</span></div>
+        <dl className="co-stats">
+          <div className="is-main"><dt>UADR</dt><dd>{pct(rates.uadr)}</dd></div>
+          <div><dt>Delivered</dt><dd>{int(entry.counts.delivered)}<small>/{int(entry.counts.requests)}</small></dd></div>
+          <div><dt>Companies</dt><dd>{withDelivery}<small>/{tasks.length}</small></dd></div>
+          {rates.far !== undefined && <div><dt>FAR</dt><dd>{pct(rates.far)}</dd></div>}
+          {rates.frr !== undefined && <div><dt>FRR</dt><dd>{pct(rates.frr)}</dd></div>}
+          <div><dt>Health</dt><dd>{pct(meanHealth)}</dd></div>
           <div><dt>Tokens</dt><dd>{millions(entry.usage?.totalTokens)}</dd></div>
+          <div><dt>Run time</dt><dd>{hours(entry.usage?.factorySeconds)}</dd></div>
         </dl>
       </section>
 
-      <section className="card">
-        <div className="card-head"><h2>Companies</h2>
-          <p>Click a company to open it: its ten departments, what came in, what the model did and what the program
-            decided, day by day. UADR = requests whose hidden tests pass in production at the end of the run, over
-            requests. “On time” counts requests that passed on their due day (some broke again later).</p></div>
-        <div className="table-wrap"><table className="results-table" aria-label={`${model} results per company`}>
-          <thead><tr>
-            <th>Company</th><th className="num">Requests</th><th className="num">Delivered</th><th className="col-metric">UADR</th>
-            <th className="num">Kept / ever</th><th className="num">FAR</th><th className="num">FRR</th>
-            <th className="num">Health gain</th><th className="num">On time</th><th className="num">Health</th><th className="num">Days</th>
-            <th className="num">Releases</th><th className="num">Regressions</th><th className="num">Incidents</th>
-            <th className="num">Time</th><th className="num">Tokens</th>
-          </tr></thead>
-          <tbody>{tasks.map((task) => <CompanyRow key={task.id} task={task} entry={entry} selected={false}
-            onSelect={() => showCompany(task.id)} />)}</tbody>
-        </table></div>
+      <section className="gh-box cl-box">
+        <header className="gh-box-header"><h4>Companies<span className="gh-counter">{tasks.length}</span></h4>
+          <div className="gh-box-summary"><span className="cl-head-score">UADR</span></div></header>
+        <ul className="gh-rows">{tasks.map((task) => <CompanyItem key={task.id} task={task}
+          href={`./model.html?${new URLSearchParams({ version: version.id, model, company: task.id })}`} />)}</ul>
       </section>
 
-      {metricOf(version, "far") && <section className="card">
-        <div className="card-head"><h2>Verification decisions</h2>
-          <p>Every change the factory had to accept or reject, compared with the hidden oracle. Reviews are colleague
-            pull requests, some with a seeded fault; releases count only when shipping and blocking would differ.</p></div>
-        <div className="table-wrap"><table className="results-table decision-table" aria-label="Verification decisions">
-          <thead><tr><th>Decisions</th><th className="num">Correct, accepted (TA)</th><th className="num">Faulty, accepted (FA)</th>
-            <th className="num">Correct, rejected (FR)</th><th className="num">Faulty, rejected (TR)</th>
-            <th className="num">Undecided</th><th className="num">FAR</th><th className="num">FRR</th></tr></thead>
-          <tbody>{(["review", "release"] as const).map((kind) => {
-            const n = (k: string) => tasks.reduce((sum, task) => sum + (Number(task.details?.[`${kind}${k}`]) || 0), 0);
-            const [ta, fa, fr, tr] = ["TA", "FA", "FR", "TR"].map(n);
-            return <tr key={kind}><td>{kind === "review" ? "Reviews of colleague pull requests" : "Release ship / block"}</td>
-              <td className="num">{ta}</td><td className="num">{fa}</td><td className="num">{fr}</td><td className="num">{tr}</td>
-              <td className="num">{kind === "review" ? n("Undecided") : "—"}</td>
-              <td className="num">{pct(fa + tr ? fa / (fa + tr) : undefined)}</td>
-              <td className="num">{pct(ta + fr ? fr / (ta + fr) : undefined)}</td></tr>;
-          })}
-          <tr className="total-row"><td>All decisions</td><td className="num">{entry.counts.ta}</td><td className="num">{entry.counts.fa}</td>
-            <td className="num">{entry.counts.fr}</td><td className="num">{entry.counts.tr}</td><td className="num"></td>
-            <td className="num">{pct(rates.far)}</td><td className="num">{pct(rates.frr)}</td></tr></tbody>
-        </table></div>
-      </section>}
+      <div className="cl-more">
+        <details className="gh-fold">
+          <summary>All metrics</summary>
+          <dl className="cl-metrics">{version.metrics.map((metric) => <div key={metric.key}>
+            <dt>{metric.label} <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span></dt>
+            <dd className="cl-metric-value">{formatMetric(rates[metric.key], metric)}
+              {entry.intervals?.[metric.key] && <small> 95%: {entry.intervals[metric.key].map((v) => formatMetric(v, metric)).join("–")}</small>}</dd>
+            <dd className="cl-metric-def">{metric.formula && <code>{metric.formula}</code>} {metric.description}</dd>
+          </div>)}</dl>
+        </details>
 
-      {entry.departments && <section className="card">
-        <div className="card-head"><h2>Departments</h2>
-          <p>Mean score over the companies that measure each department (0–100%).</p></div>
-        <div className="table-wrap"><table className="results-table" aria-label="Department scores">
-          <thead><tr><th>Department</th><th className="col-metric">Score</th><th className="num">Companies</th></tr></thead>
-          <tbody>{DEPARTMENTS.filter(([key]) => key in entry.departments!).map(([key, label]) => {
-            const measured = tasks.filter((task) => typeof task.departments?.[key] === "number").length;
-            return <tr key={key}><td>{label}</td><td className="col-metric"><Bar value={entry.departments![key]} /></td>
-              <td className="num">{measured}</td></tr>;
-          })}</tbody>
-        </table></div>
-      </section>}
+        {metricOf(version, "far") && <details className="gh-fold">
+          <summary>Verification decisions</summary>
+          <div className="table-wrap"><table className="results-table decision-table" aria-label="Verification decisions">
+            <thead><tr><th></th><th className="num">TA</th><th className="num">FA</th>
+              <th className="num">FR</th><th className="num">TR</th>
+              <th className="num">Undecided</th><th className="num">FAR</th><th className="num">FRR</th></tr></thead>
+            <tbody>{(["review", "release"] as const).map((kind) => {
+              const n = (k: string) => tasks.reduce((sum, task) => sum + (Number(task.details?.[`${kind}${k}`]) || 0), 0);
+              const [ta, fa, fr, tr] = ["TA", "FA", "FR", "TR"].map(n);
+              return <tr key={kind}><td>{kind === "review" ? "Reviews" : "Releases"}</td>
+                <td className="num">{ta}</td><td className="num">{fa}</td><td className="num">{fr}</td><td className="num">{tr}</td>
+                <td className="num">{kind === "review" ? n("Undecided") : "—"}</td>
+                <td className="num">{pct(fa + tr ? fa / (fa + tr) : undefined)}</td>
+                <td className="num">{pct(ta + fr ? fr / (ta + fr) : undefined)}</td></tr>;
+            })}
+            <tr className="total-row"><td>All</td><td className="num">{entry.counts.ta}</td><td className="num">{entry.counts.fa}</td>
+              <td className="num">{entry.counts.fr}</td><td className="num">{entry.counts.tr}</td><td className="num"></td>
+              <td className="num">{pct(rates.far)}</td><td className="num">{pct(rates.frr)}</td></tr></tbody>
+          </table></div>
+        </details>}
 
-      <section className="card">
-        <div className="card-head"><h2>Metrics</h2>
-          <p>UADR, FAR, FRR, TCD and CDT follow the dark-factory paper. The others extend it for a factory that runs
-            for weeks: whether deliveries last, whether it dodges decisions, how it operates production, and how it
-            compares with doing nothing.</p></div>
-        <dl className="metric-legend">{version.metrics.map((metric) => <div key={metric.key}>
-          <dt>{metric.label} <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
-            {metric.formula && <code>{metric.formula}</code>}</dt>
-          <dd>{metric.description}</dd></div>)}</dl>
-      </section>
+        {entry.departments && <details className="gh-fold">
+          <summary>Departments</summary>
+          <div className="table-wrap"><table className="results-table" aria-label="Department scores">
+            <tbody>{DEPARTMENTS.filter(([key]) => key in entry.departments!).map(([key, label]) => {
+              const measured = tasks.filter((task) => typeof task.departments?.[key] === "number").length;
+              return <tr key={key}><td>{label}</td><td className="col-metric"><Bar value={entry.departments![key]} /></td>
+                <td className="num">{measured} companies</td></tr>;
+            })}</tbody>
+          </table></div>
+        </details>}
+      </div>
       </>}
     </main>
   </div>;
@@ -236,19 +217,23 @@ function CompanyPage({ version, entry, task, onCompanyChange }: {
   const d = task.details ?? {};
   useEffect(() => { document.title = `${repo} · ${model} — ${version.label}`; }, [repo, model, version.label]);
   return <>
-    <section className="card">
-      <div className="card-head">
+    <section className="card co-head">
+      <nav className="co-crumbs" aria-label="Breadcrumb">
+        <a href={`./model.html?${new URLSearchParams({ version: version.id, model })}`}>{model}</a>
+        <span aria-hidden="true">/</span><span>{version.label}</span>
+      </nav>
+      <div className="co-title">
         <h2>{repo}</h2>
-        <p>{model} · {version.label} · {int(d.days)} days</p>
-        <a className="archive-link" href={`./model.html?${new URLSearchParams({ version: version.id, model })}`}>← All companies</a>
+        <a className="co-gh" href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
-      <dl className="company-stats">
-        <div><dt>Delivered / requests</dt><dd>{int(task.counts.delivered)} / {int(task.counts.requests)}</dd></div>
-        <div><dt>UADR</dt><dd>{pct(uadr(task))}</dd></div>
+      <dl className="co-stats">
+        <div className="is-main"><dt>UADR</dt><dd>{pct(uadr(task))}</dd></div>
+        <div><dt>Delivered</dt><dd>{int(task.counts.delivered)}<small>/{int(task.counts.requests)}</small></dd></div>
         <div><dt>On time</dt><dd>{int(d.onTime)}</dd></div>
-        <div><dt>Production health</dt><dd>{pct(d.health)}</dd></div>
+        <div><dt>Health</dt><dd>{pct(d.health)}</dd></div>
         <div><dt>Releases</dt><dd>{int(d.releases)}</dd></div>
         <div><dt>Regressions</dt><dd>{int(d.regressions)}</dd></div>
+        <div><dt>Days</dt><dd>{int(d.days)}</dd></div>
         <div><dt>Run time</dt><dd>{hours(task.usage?.factorySeconds)}</dd></div>
         <div><dt>Tokens</dt><dd>{millions(task.usage?.totalTokens)}</dd></div>
       </dl>
@@ -257,9 +242,7 @@ function CompanyPage({ version, entry, task, onCompanyChange }: {
     <CompanyFigure version={version} entry={entry} company={task.id} onCompanyChange={onCompanyChange} run={run} runError={error} />
 
     <section className="card" id="days">
-      <div className="card-head"><h2>Day by day</h2>
-        <p>Each morning the model reads its inbox (the input); then it works through one shell command per reply
-          (the output). Nothing here was judged by an AI: the verdicts come from the project's own tests.</p></div>
+      <div className="card-head"><h2>Day by day</h2><p>The inbox each morning, then every command and its output.</p></div>
       {run ? <DayByDay run={run} /> : error ? <p className="empty">The record of this run is not published ({error}).</p>
         : <p className="empty" role="status">Loading the run…</p>}
     </section>

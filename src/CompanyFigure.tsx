@@ -182,8 +182,7 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
   return <section id="company-figure" className="card company-figure" aria-label="The unhuman company">
     <div className="card-head">
       <h2>The company</h2>
-      <p>One agent with one memory staffs all ten departments. Click a department to see what came in, what the
-        model did, and what the program decided.</p>
+      <p>One agent, one memory, ten departments. Pick one.</p>
     </div>
 
     <div className="cf-figure">
@@ -241,57 +240,53 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
       </div>
 
       <div className="cf-judge"><Icon name="judge" size={16} />
-        <span><strong>Judged by programs only:</strong> the project's own tests and real data. No AI judge.</span></div>
+        <span><strong>Judged by programs only</strong> · the project's own tests and real data, no AI judge</span></div>
     </div>
 
     <div className="cf-detail" aria-live="polite">
       <div className="cf-detail-head">
-        <Icon name={dep.key} size={24} />
-        <div>
-          <h3>{dep.label} <span className="cf-detail-score">{pct(departmentScore(entry, company, dep.key))}</span></h3>
-          <p>{modelOf(entry)} · {task ? repoOf(task) : `mean over the companies that measure it`}</p>
+        <span className="cf-detail-icon"><Icon name={dep.key} size={20} /></span>
+        <div className="cf-detail-title">
+          <h3>{dep.label}</h3>
+          <p>{dep.job}</p>
         </div>
+        <span className="cf-detail-score">{pct(departmentScore(entry, company, dep.key))}</span>
       </div>
-      <dl className="cf-spec">
-        <div><dt>Input (real data)</dt><dd>{dep.input}</dd></div>
-        <div><dt>The agent's job</dt><dd>{dep.job}</dd></div>
-        <div><dt>Score (computed by a program)</dt><dd>{dep.score}</dd></div>
-      </dl>
 
-      <div className="table-wrap"><table className="results-table cf-measures" aria-label={`${dep.label} measures`}>
-        <thead><tr><th>Measure</th><th className="num">Counts</th><th className="col-metric">Value</th></tr></thead>
-        <tbody>{dep.measures.map(([key, label]) => {
-          const m = measure(entry, company, key);
-          const value = m ? m[0] / m[1] : null;
-          return <tr key={key}><td>{label}</td><td className="num">{m ? counts(m, key) : "not measured"}</td>
-            <td className="col-metric"><div className="cf-value"><span>{pct(value)}</span><Meter value={value} /></div></td></tr>;
-        })}</tbody>
-      </table></div>
+      <div className="cf-tiles">{dep.measures.map(([key, label]) => {
+        const m = measure(entry, company, key);
+        const value = m ? m[0] / m[1] : null;
+        return <div key={key} className="cf-tile">
+          <span className="cf-tile-label">{label}</span>
+          <span className="cf-tile-value">{pct(value)}<small>{m ? counts(m, key) : "not measured"}</small></span>
+          <Meter value={value} />
+        </div>;
+      })}</div>
+
+      <details className="cf-how">
+        <summary>How it is scored</summary>
+        <dl>
+          <div><dt>Input</dt><dd>{dep.input}</dd></div>
+          <div><dt>Score</dt><dd>{dep.score}</dd></div>
+        </dl>
+      </details>
 
       <div className="cf-work">
-        <h4>Input → model's output → verdict</h4>
         {run ? <DepartmentWork department={dep.key} run={run} />
           : runError ? <p className="cf-note">The record of this run is not published ({runError}).</p>
           : <p className="cf-note" role="status">Loading the run…</p>}
       </div>
 
-      <div className="cf-columns">
-        <div>
-          <h4>By model</h4>
-          <div className="table-wrap"><table className="results-table cf-list" aria-label={`${dep.label} by model`}>
-            <tbody>{version.results.map((r) => {
-              const value = departmentScore(r, company, dep.key);
-              const current = r.name === entry.name;
-              return <tr key={r.name} className={current ? "is-active" : ""}>
-                <td>{current ? <strong>{modelOf(r)}</strong>
-                  : <button type="button" className="cf-row-link" onClick={() => switchModel(modelOf(r))}>{modelOf(r)}</button>}</td>
-                <td className="col-metric"><div className="cf-value"><span>{pct(value)}</span><Meter value={value} /></div></td>
-              </tr>;
-            })}</tbody>
-          </table></div>
-          {version.results.length === 1 && <p className="cf-note">More models appear here as their runs finish.</p>}
-        </div>
-      </div>
+      {version.results.length > 1 && <div className="cf-models">
+        <h4>Other models</h4>
+        <div className="cf-model-list">{version.results.map((r) => {
+          const value = departmentScore(r, company, dep.key);
+          const current = r.name === entry.name;
+          return <button key={r.name} type="button" className={current ? "is-active" : ""} disabled={current} onClick={() => switchModel(modelOf(r))}>
+            <span>{modelOf(r)}</span><span className="cf-model-value">{pct(value)}</span><Meter value={value} />
+          </button>;
+        })}</div>
+      </div>}
     </div>
   </section>;
 }

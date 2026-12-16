@@ -1,0 +1,331 @@
+/* A company's run (CompanyRun.tsx), drawn like GitHub's issue lists, pull requests and Actions logs:
+   bordered boxes with a header and a counter, one row per item, a status icon, a 12px meta line,
+   a state pill on the right; details open in place. */
+
+:root {
+  --gh-ok: #3fb950;
+  --gh-bad: #f85149;
+  --gh-done: #a371f7;
+  --gh-warn: #d29922;
+  --gh-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --gh-log-bg: #010409;
+  --gh-log-fg: #d1d7e0;
+}
+:root[data-theme="light"] {
+  --gh-ok: #1a7f37;
+  --gh-bad: #d1242f;
+  --gh-done: #8250df;
+  --gh-warn: #9a6700;
+  --gh-log-bg: #f6f8fa;
+  --gh-log-fg: #1f2328;
+}
+
+.tone-ok { --tone: var(--gh-ok); }
+.tone-bad { --tone: var(--gh-bad); }
+.tone-done { --tone: var(--gh-done); }
+.tone-warn { --tone: var(--gh-warn); }
+.tone-accent { --tone: var(--accent); }
+.tone-muted { --tone: var(--muted); }
+.gh-icon { flex: none; color: var(--tone, currentColor); vertical-align: text-bottom; }
+
+/* ---------------------------------------------------------------- boxes and rows */
+.gh-box {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.gh-box-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 12px 16px;
+  background: var(--card-2);
+  border-bottom: 1px solid var(--border);
+}
+.gh-box-header h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.gh-box-summary { display: flex; gap: 14px; margin-left: auto; font-size: 12px; }
+.gh-box-header .gh-btn { margin-left: auto; }
+.gh-box-summary + .gh-btn { margin-left: 0; }
+.gh-counter {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+  color: var(--text);
+  background: var(--track);
+  border-radius: 2em;
+}
+.gh-tally { color: var(--tone); font-weight: 500; }
+.gh-tally::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+
+.gh-rows { list-style: none; margin: 0; padding: 0; }
+.gh-row + .gh-row { border-top: 1px solid var(--border); }
+.gh-row-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+}
+.gh-row-main > .gh-icon { margin-top: 3px; }
+.gh-row-main.is-expandable { cursor: pointer; }
+.gh-row-main.is-expandable:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.gh-row-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gh-row-text { flex: 1; min-width: 0; }
+.gh-row-title { font-weight: 600; font-size: 15px; color: var(--text); overflow-wrap: anywhere; }
+.gh-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.gh-row-meta code { font-family: var(--gh-mono); font-size: 11.5px; }
+.gh-row-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-top: 1px; }
+.gh-chevron { color: var(--muted); margin-top: 3px; transition: transform .15s ease; }
+.gh-row.is-open .gh-chevron { transform: rotate(90deg); }
+.gh-row-body {
+  padding: 4px 16px 16px 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gh-empty { padding: 20px 16px; color: var(--muted); text-align: center; font-size: 13px; }
+.gh-muted { color: var(--muted); }
+.gh-note { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- pills, labels, chips */
+.gh-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 2em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--tone);
+}
+.gh-state .gh-icon { color: inherit; width: 14px; height: 14px; }
+.gh-state.tone-muted { color: var(--muted); background: var(--track); }
+.gh-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: 2em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--tone);
+}
+.gh-label.tone-muted { border-color: var(--border-hover); }
+.gh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--tone, var(--text));
+  white-space: nowrap;
+}
+.gh-chip .gh-icon { width: 14px; height: 14px; }
+.gh-chip.is-muted { color: var(--muted); }
+
+/* ---------------------------------------------------------------- texts: markdown, comments, diff */
+.gh-markdown { font-size: 14px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.gh-markdown > :first-child { margin-top: 0; }
+.gh-markdown > :last-child { margin-bottom: 0; }
+.gh-markdown p, .gh-markdown ul, .gh-markdown ol, .gh-markdown pre { margin: 0 0 10px; }
+.gh-markdown h1, .gh-markdown h2, .gh-markdown h3, .gh-markdown h4 { margin: 16px 0 8px; font-size: 15px; font-weight: 600; }
+.gh-markdown ul, .gh-markdown ol { padding-left: 2em; }
+.gh-markdown code { font-family: var(--gh-mono); font-size: 85%; padding: .15em .4em; border-radius: 6px; background: var(--track); }
+.gh-markdown pre { padding: 12px 16px; border-radius: 6px; background: var(--gh-log-bg); overflow: auto; }
+.gh-markdown pre code { padding: 0; background: none; font-size: 12.5px; }
+.gh-markdown a { color: var(--accent); }
+.gh-markdown blockquote { margin: 0 0 10px; padding: 0 1em; color: var(--muted); border-left: 3px solid var(--border-hover); }
+.gh-markdown table { border-collapse: collapse; margin-bottom: 10px; }
+.gh-markdown th, .gh-markdown td { padding: 4px 10px; border: 1px solid var(--border); }
+
+.gh-comment { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.gh-comment-head {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--accent) 9%, var(--card-2));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.gh-comment-head strong { color: var(--text); }
+.gh-comment-body { padding: 10px 12px; }
+
+.gh-diff { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12px; }
+.gh-diff-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 12px;
+  background: var(--card-2); border-bottom: 1px solid var(--border); color: var(--muted);
+}
+.gh-diff-head code { font-family: var(--gh-mono); color: var(--text); }
+.gh-diff pre { margin: 0; padding: 0; font-family: var(--gh-mono); font-size: 12px; line-height: 20px; overflow-x: auto; }
+.gh-diff pre span { display: block; padding: 0 12px; white-space: pre; }
+.gh-diff .del { background: color-mix(in srgb, var(--gh-bad) 15%, transparent); }
+.gh-diff .add { background: color-mix(in srgb, var(--gh-ok) 15%, transparent); }
+
+/* ---------------------------------------------------------------- production health */
+.gh-health { display: flex; align-items: flex-end; gap: 2px; height: 110px; padding: 12px 16px; }
+.gh-health span { flex: 1; min-width: 2px; background: var(--gh-ok); border-radius: 2px 2px 0 0; opacity: .85; }
+.gh-health span.is-low { background: var(--gh-bad); }
+.gh-health span:hover { opacity: 1; outline: 1px solid var(--text); }
+
+/* ---------------------------------------------------------------- buttons */
+.gh-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  padding: 3px 12px;
+  color: var(--text);
+  background: var(--card-2);
+  border: 1px solid var(--border-hover);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.gh-btn:hover:not(:disabled) { background: var(--track); }
+.gh-btn:disabled { opacity: .4; cursor: default; }
+.gh-btn.is-small { font-size: 12px; padding: 1px 10px; }
+.gh-btn-group { display: inline-flex; }
+.gh-btn-group .gh-btn { font-size: 16px; padding: 2px 12px; }
+.gh-btn-group .gh-btn:first-child { border-radius: 6px 0 0 6px; }
+.gh-btn-group .gh-btn + .gh-btn { border-radius: 0 6px 6px 0; margin-left: -1px; }
+
+/* ---------------------------------------------------------------- day by day */
+.gh-days { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 20px; }
+.gh-day-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 80vh;
+  overflow: auto;
+  position: sticky;
+  top: 12px;
+  align-self: start;
+}
+.gh-day-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+}
+.gh-day-nav button:hover { background: var(--track); }
+.gh-day-nav button.is-active { background: var(--accent-soft); font-weight: 600; }
+.gh-day-nav button.is-active::before {
+  content: ""; position: absolute; left: -4px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: var(--accent);
+}
+.gh-day-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gh-ok); flex: none; }
+.gh-day-dot.is-low { background: var(--gh-bad); }
+.gh-day-count { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.gh-day { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.gh-day-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.gh-day-head h4 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.gh-day-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; flex: 1; }
+.gh-inbox-text { font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.gh-steps { list-style: none; margin: 0; padding: 0; background: var(--gh-log-bg); }
+.gh-step + .gh-step { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.gh-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 16px 6px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--gh-log-fg);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.gh-step-head:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.gh-step.is-open .gh-chevron { transform: rotate(90deg); }
+.gh-step-head .gh-chevron { margin-top: 0; }
+.gh-step-n { min-width: 22px; font-family: var(--gh-mono); font-size: 11px; color: var(--muted); text-align: right; }
+.gh-step-cmd {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--gh-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gh-step-tokens { font-family: var(--gh-mono); font-size: 11px; color: var(--muted); }
+.gh-log { padding: 0 16px 10px 58px; }
+.gh-log pre {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 420px;
+  overflow: auto;
+  font-family: var(--gh-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--gh-log-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 2px solid var(--border-hover);
+}
+.gh-log .gh-log-cmd { color: var(--accent); border-left-color: var(--accent); margin-bottom: 6px; }
+.gh-step.is-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 16px 8px 40px;
+  font-size: 13px;
+  color: var(--gh-log-fg);
+}
+.gh-step.is-note .gh-icon { margin-top: 2px; }
+.gh-step.is-error { color: var(--gh-bad); }
+
+.gh-fold { border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+.gh-fold summary { padding: 8px 16px; cursor: pointer; color: var(--muted); }
+.gh-fold pre { margin: 0; padding: 10px 16px; font-family: var(--gh-mono); font-size: 12px; border-top: 1px solid var(--border); max-height: 300px; overflow: auto; }
+
+@media (max-width: 760px) {
+  .gh-days { grid-template-columns: 1fr; }
+  .gh-day-nav { position: static; flex-direction: row; max-height: none; overflow-x: auto; padding-bottom: 4px; }
+  .gh-day-nav button { flex: none; }
+  .gh-day-nav button.is-active::before { display: none; }
+  .gh-day-count { display: none; }
+  .gh-row-main { flex-wrap: wrap; }
+  .gh-row-right { width: 100%; justify-content: flex-start; padding-left: 26px; }
+  .gh-row-body { padding-left: 16px; }
+  .gh-log { padding-left: 16px; }
+  .gh-box-summary { margin-left: 0; width: 100%; }
+}
