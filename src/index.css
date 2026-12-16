@@ -1308,3 +1308,6 @@ h1 .site-brand {
 @media (max-width: 640px) {
   .results-table .col-architecture, .results-table .col-provider, .results-table .col-usage { display: none; }
 }
+
+.guide-steps { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 10px; line-height: 1.6; }
+.guide-steps li::marker { color: var(--accent); font-weight: 600; }

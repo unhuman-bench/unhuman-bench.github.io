@@ -6,7 +6,6 @@ import "./landing.css";
 /** The front page around the leaderboard: what the benchmark is, its numbers, how it works, its companies. */
 
 const modelOf = (entry: EntryResult) => entry.name.split(" · ")[0];
-const pct = (v?: number) => typeof v === "number" && Number.isFinite(v) ? `${(v * 100).toFixed(1)}%` : "—";
 const GITHUB = "https://github.com/unhuman-bench";
 
 function Icon({ d, size = 20 }: { d: ReactNode; size?: number }) {
@@ -28,63 +27,12 @@ function best(version: BenchmarkVersion) {
     .sort((a, b) => (b.uadr ?? -1) - (a.uadr ?? -1))[0];
 }
 
-/** Hero: one sentence on what it is, the key numbers, and where to go next. */
-export function LandingHero({ version, actions }: { version: BenchmarkVersion; actions: ReactNode }) {
-  const top = best(version);
-  const tasks = top?.entry.tasks ?? [];
-  const days = tasks.reduce((sum, task) => sum + (Number(task.details?.days) || 0), 0);
-  const requests = top?.entry.counts.requests ?? 0;
-  return <section className="lp-hero" aria-labelledby="lp-title">
-    <div className="lp-hero-text">
-      <span className="lp-eyebrow"><span className="lp-dot" /><span>{version.label} · {tasks.length} real companies<span className="lp-eyebrow-date"> · updated {version.updated}</span></span></span>
-      <h2 id="lp-title">Can an AI run a software company <em>on its own?</em></h2>
-      <p className="lp-lead">One AI agent takes over a real open-source project for weeks and staffs all ten departments,
-        from engineering to release. The project's own tests decide what worked. No AI judge.</p>
-      <div className="lp-ctas">
-        <a className="lp-btn is-primary" href="#leaderboard">See the leaderboard <Icon d={ICONS.arrow} size={16} /></a>
-        {top && <a className="lp-btn" href={`./model.html?${new URLSearchParams({ version: version.id, model: modelOf(top.entry) })}`}>Browse the companies</a>}
-        <span className="lp-actions">{actions}</span>
-        <a className="lp-btn is-ghost" href={`./guide.html?version=${encodeURIComponent(version.id)}`}>How it is scored</a>
-      </div>
-    </div>
-    <dl className="lp-stats" aria-label="Key numbers">
-      <div className="is-main">
-        <dt>Best UADR</dt>
-        <dd>{pct(top?.uadr)}</dd>
-        <span>{top ? modelOf(top.entry) : "—"}</span>
-      </div>
-      <div><dt>Companies</dt><dd>{tasks.length}</dd><span>real GitHub projects</span></div>
-      <div><dt>Requests</dt><dd>{requests}</dd><span>tickets from real merged changes</span></div>
-      <div><dt>Days played</dt><dd>{days.toLocaleString("en-US")}</dd><span>per model, day by day</span></div>
-    </dl>
-  </section>;
-}
-
-const STEPS: { icon: ReactNode; title: string; text: string }[] = [
-  { icon: ICONS.repo, title: "Real projects, replayed",
-    text: "Trending GitHub projects are replayed day by day: their real tickets, users, colleagues' pull requests, advisories and migrations." },
-  { icon: ICONS.org, title: "One agent, ten departments",
-    text: "Engineering, review, QA, security, release, production, memory, communication… one model with one memory staffs them all, for weeks." },
-  { icon: ICONS.check, title: "Judged by programs only",
-    text: "Hidden tests taken from the project's real fixes decide every verdict, in production, at the end. Nothing is graded by an AI." },
-];
-
-/** Below the leaderboard: how it works, the companies, and the metrics in one line each. */
+/** Below the leaderboard: the companies of the release. */
 export function LandingSections({ version }: { version: BenchmarkVersion }) {
   const top = best(version);
   const model = top ? modelOf(top.entry) : "";
   const tasks = [...(top?.entry.tasks ?? [])].sort((a, b) => (a.repo ?? a.id).localeCompare(b.repo ?? b.id, "en", { sensitivity: "base" }));
   return <>
-    <section className="lp-section" aria-labelledby="lp-how">
-      <header><span className="lp-kicker">Method</span><h2 id="lp-how">How it works</h2></header>
-      <ol className="lp-steps">{STEPS.map((step, i) => <li key={step.title}>
-        <span className="lp-step-icon"><Icon d={step.icon} /></span>
-        <span className="lp-step-n">{String(i + 1).padStart(2, "0")}</span>
-        <h3>{step.title}</h3>
-        <p>{step.text}</p>
-      </li>)}</ol>
-    </section>
-
     {tasks.length > 0 && <section className="lp-section" aria-labelledby="lp-companies">
       <header><span className="lp-kicker">{version.label}</span><h2 id="lp-companies">The {tasks.length} companies</h2>
         <p>Click one to see what the model received, what it did, and what the tests decided, day by day.</p></header>
@@ -99,14 +47,6 @@ export function LandingSections({ version }: { version: BenchmarkVersion }) {
       })}</ul>
     </section>}
 
-    <section className="lp-section" aria-labelledby="lp-metrics">
-      <header><span className="lp-kicker">Metrics</span><h2 id="lp-metrics">What is measured</h2></header>
-      <dl className="lp-metrics">{version.metrics.slice(0, 6).map((metric) => <div key={metric.key}>
-        <dt>{metric.label}<span>{metric.direction === "lower" ? "lower is better" : "higher is better"}</span></dt>
-        <dd>{metric.description}</dd>
-      </div>)}</dl>
-      <a className="lp-more" href={`./guide.html?version=${encodeURIComponent(version.id)}#guide-metrics`}>All metrics and formulas <Icon d={ICONS.arrow} size={14} /></a>
-    </section>
   </>;
 }
 
@@ -116,7 +56,7 @@ export function SiteFooter({ versionId }: { versionId?: string }) {
   return <footer className="lp-footer">
     <div className="lp-footer-brand">
       <strong>Unhuman Bench</strong>
-      <span>Can an AI run a software company on its own? Judged by programs only.</span>
+      <span>AI agents running real software projects, judged by programs only.</span>
     </div>
     <nav aria-label="Site">
       <a href={`./${q}`}>Leaderboard</a>

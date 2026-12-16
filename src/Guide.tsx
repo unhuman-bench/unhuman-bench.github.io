@@ -51,7 +51,7 @@ export function InfoLink({ label, href }: { label: string; href: string }) {
   );
 }
 
-export function Guide({ metrics, episodes }: { metrics: Metric[]; episodes: string }) {
+export function Guide({ metrics, episodes, companies = false }: { metrics: Metric[]; episodes: string; companies?: boolean }) {
   useEffect(() => {
     const target = document.getElementById(window.location.hash.slice(1));
     target?.scrollIntoView();
@@ -66,7 +66,17 @@ export function Guide({ metrics, episodes }: { metrics: Metric[]; episodes: stri
 
       <section id="guide-episode">
         <h2>Method</h2>
-        <p>
+        {companies && <ol className="guide-steps">
+          <li><strong>Real projects, replayed.</strong> Trending GitHub projects are replayed day by day: their real
+            tickets, users, colleagues' pull requests, advisories and migrations.</li>
+          <li><strong>One agent, ten departments.</strong> Intent, product, engineering, review, QA, security, release,
+            production, memory and communication: one model with one memory staffs them all, for weeks.</li>
+          <li><strong>Judged by programs only.</strong> Hidden tests taken from the project's real fixes decide every
+            verdict, on what production runs at the end. Nothing is graded by an AI.</li>
+        </ol>}
+        {companies && <p>Every decision the agent makes about a change (a review, a release) is compared with the hidden
+          tests, which gives the four outcomes below.</p>}
+        {!companies && <><p>
           Each leaderboard row is a model paired with an architecture that writes code and decides whether to release it.
           An episode starts with a specification and public tests. The model changes an application, then accepts or rejects
           its change without human review. The application continues to evolve across episodes.
@@ -74,7 +84,7 @@ export function Guide({ metrics, episodes }: { metrics: Metric[]; episodes: stri
         <p>
           A hidden evaluator checks correctness independently of that decision. The model cannot see the hidden tests.
           Comparing correctness with the accept/reject decision gives the four outcomes below.
-        </p>
+        </p></>}
         <p>{episodes}</p>
       </section>
 

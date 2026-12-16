@@ -1,100 +1,78 @@
 <div align="center">
 
-<img src="icons/unhuman-logo.png" alt="Unhuman logo" width="160">
+<img src="icons/unhuman-logo.png" alt="Unhuman Bench" width="140">
 
-# UnhumanBench · Website
+# Unhuman Bench
 
-The leaderboard and results explorer for [UnhumanBench](https://github.com/unhuman-bench/unhuman-bench).
+A benchmark of AI agents running real software projects for weeks, judged by programs only.
 
-**[unhuman-bench.github.io](https://unhuman-bench.github.io)**
+[![Website](https://img.shields.io/badge/website-unhuman--bench.github.io-6d8cff)](https://unhuman-bench.github.io)
+[![Deploy](https://github.com/unhuman-bench/unhuman-bench.github.io/actions/workflows/deploy.yml/badge.svg)](https://github.com/unhuman-bench/unhuman-bench.github.io/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[Leaderboard](https://unhuman-bench.github.io) ·
+[Guide](https://unhuman-bench.github.io/guide.html) ·
+[Run it](https://unhuman-bench.github.io/run.html)
+
+<img src="docs/home.png" alt="The Unhuman Bench leaderboard" width="860">
 
 </div>
 
-A static site (Vite, React, TypeScript) built from JSON files. It has no backend and deploys to
-GitHub Pages on every push to `main`.
+## About
 
-## Pages
+Unhuman Bench drops one AI agent into a **real open-source project** and lets it run the project for
+weeks, day by day, with no human in the loop. The agent staffs all ten departments of the company:
+intent, product, engineering, review, QA, security, release, production, memory and communication.
 
-| Page | Shows |
+Every verdict comes from **programs, never from an AI judge**: hidden tests taken from the project's
+real fixes, run on what is deployed in production.
+
+| | v0.5 |
 |---|---|
-| `index.html` | leaderboard: table, positioning plots, model comparison |
-| `model.html` | one model's results: per company (v0.5) or per task (v0.3) |
-| `tasks.html` | v0.5: results per company · v0.3: task catalog, source files, model answers |
-| `companies.html` | an example company timeline (`MIT-LCP/wfdb-python`) |
-| `run.html` | download a release and run it on your own model |
-| `guide.html` | how to read the metrics and plots |
+| Companies | 19 trending GitHub projects |
+| Requests | 102 tickets made from real merged changes |
+| Real events | colleagues' pull requests (some with seeded faults), user reports, advisories, migrations |
+| Judge | the projects' own tests and real data |
 
-## Develop
+## Results
 
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # type-check and build to dist/
-```
+The headline metric is **UADR**: the share of requested changes that still work in production at the
+end of the run, delivered without human help.
 
-## Update the data
+| Model | UADR | Durability | FAR ↓ | FRR ↓ | Health |
+|---|---:|---:|---:|---:|---:|
+| qwen3-coder-480b | 5.9% | 24.0% | 87.5% | 0.0% | 91.1% |
 
-All data is generated from the sibling repositories (`../unhuman-bench`, `../unhuman-bench-run`)
-and committed, so the site never needs access to them at build time.
+<sub>v0.5, 19 companies, updated 2026-12-16. More models are running; the
+[live leaderboard](https://unhuman-bench.github.io) is always current.</sub>
 
-| Release | Command | Writes |
-|---|---|---|
-| v0.5 (companies) | `python3 scripts/import_world.py` | `src/data/results.json` |
-| v0.5 inputs and outputs (each company's tickets, pull requests, inbox, commands) | `python3 scripts/export_company_runs.py` | `public/runs/v0.5/<model>/<company>.json.gz` |
-| v0.3 (scenarios) | `python3 scripts/import_results.py --release v0.3` | `src/data/results.json` |
-| v0.3 task files and answers | `python3 scripts/import_tasks.py --release v0.3 --tasks ../unhuman-bench --results ../unhuman-bench-run/results` | `public/tasks/v0.3/` |
-| example company | `python3 scripts/import_companies.py --source ../unhuman-bench-v0.5-example` | `public/companies/v0.5/` |
-| downloads | `python3 scripts/build_downloads.py --version v0.3` | `public/downloads/`, `src/data/downloads.json` |
+## Explore
 
-`import_world.py` reads `../unhuman-bench-run/results/world/v0.5/<model>/` and keeps only the
-companies listed in `../unhuman-bench/v0.5/companies/companies.jsonl`, so companies dropped
-from the release never reach the site.
+The site shows what each model received, what it did, and what the program decided, for every
+company and every day.
+
+<div align="center">
+<img src="docs/company.png" alt="A company page: the ten departments, a department's items with their verdicts, and the day-by-day log" width="760">
+</div>
+
+| Page | What you find |
+|---|---|
+| [Leaderboard](https://unhuman-bench.github.io) | every model on every metric, positioning plots, comparisons |
+| Model page | the model's 19 companies; open one to see its figure, each department's items (ticket → pull request → verdict) and the day-by-day log of every command and its output |
+| [Guide](https://unhuman-bench.github.io/guide.html) | the method, the outcomes and every metric with its formula |
+| [Run it](https://unhuman-bench.github.io/run.html) | download a release and score your own model |
 
 ## Metrics
 
-v0.3 scores single decisions from `ta`, `fa`, `fr`, `tr` counts. v0.5 scores weeks of running a company:
-the dark-factory paper's metrics, plus extensions for a factory that runs continuously.
-
-| Metric | v0.5 definition | Better |
+| Metric | Measures | Better |
 |---|---|---|
-| UADR | delivered / requests (with a 95% bootstrap interval over companies) | higher |
-| FAR · FRR | faulty accepted / faulty · correct rejected / correct, over reviews of colleague pull requests (seeded faults) and release decisions | lower |
-| TCD · CDT | tokens per delivered request · delivered requests per hour | lower · higher |
-| Durability | requests still working at the end / requests that worked on some day | higher |
-| Abstention | review pull requests left undecided | lower |
-| CFR · MTTR | failed deploys / deploys · mean days to restore production (DORA) | lower |
-| Health gain | (health − idle) / (oracle − idle), against the quality gate's baselines | higher |
-| CGR | own pull requests that were correct (oracle verdict) / own pull requests | higher |
-| Weighted FAR | FAR on seeded faults, each weighted by the hidden tests it breaks | lower |
-| TWR | tokens spent on changes that ended FA, FR or TR / tokens spent on decided changes | lower |
+| **UADR** | requests working in production at the end / requests | higher |
+| Durability | still working at the end / worked on some day | higher |
+| FAR · FRR | faulty changes accepted · correct changes rejected (reviews and releases) | lower |
+| Abstention | colleague pull requests left undecided | lower |
+| CFR · MTTR | failed deploys · days to restore production (DORA) | lower |
+| Health gain | production health against an idle and an oracle baseline | higher |
+| TCD · CDT | tokens per delivery · deliveries per hour | lower · higher |
+| CGR · Weighted FAR · TWR | per-change correctness, severity-weighted FAR, tokens wasted on wrong decisions | higher · lower · lower |
 
-CGR, Weighted FAR and TWR need per-change data, which runs record from the 2026-12-16 harness on; the
-columns appear only when some run has them (the qwen3-coder-480b run predates them). Rates are
-computed in the browser from the counts in `results.json`, so filtering to some companies recomputes them.
-A value that was not recorded shows as `—`, never as zero.
-
-## Structure
-
-```
-src/data/results.json       leaderboard data, newest version first
-src/App.tsx                 leaderboard, positioning, comparison
-src/CompanyResults.tsx      v0.5 per-company results page
-src/TaskExplorer.tsx        v0.3 tasks and model answers
-src/Companies.tsx           example company timeline
-public/tasks/<version>/     generated task files and runs
-public/companies/v0.5/      generated example company
-public/downloads/           release bundles and checksums
-scripts/                    importers and their tests
-```
-
-## Test
-
-```bash
-for t in scripts/*.test.mjs; do node --test "$t"; done
-python3 -m unittest discover -s scripts -p 'test_*.py'
-```
-
-## Deploy
-
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds and publishes on every
-push to `main`. Enable it once in **Settings → Pages → Source: GitHub Actions**.
+Definitions and formulas are in the [Guide](https://unhuman-bench.github.io/guide.html#guide-metrics).

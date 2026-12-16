@@ -1,108 +1,22 @@
 /* The front page (Landing.tsx): hero, how it works, companies, metrics, footer. */
 
-.lp-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 40px;
-  align-items: center;
-  margin: 8px 0 28px;
-  padding: 44px 40px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  overflow: hidden;
-  background:
-    radial-gradient(900px 340px at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    radial-gradient(600px 300px at 100% 100%, color-mix(in srgb, var(--up) 9%, transparent), transparent 70%),
-    var(--card);
-}
-.lp-hero::after {
-  /* a faint grid, like a blueprint of the factory */
+/* the page backdrop: a soft accent glow and a faint blueprint grid behind the top of every page */
+body { position: relative; }
+body::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: 640px;
   pointer-events: none;
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse at 30% 20%, #000 10%, transparent 70%);
+  background:
+    linear-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(1000px 420px at 15% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(700px 360px at 95% 10%, color-mix(in srgb, var(--up) 8%, transparent), transparent 70%);
+  -webkit-mask-image: linear-gradient(#000 35%, transparent);
+  mask-image: linear-gradient(#000 35%, transparent);
 }
-.lp-hero > * { position: relative; z-index: 1; }
-.lp-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--muted);
-  border: 1px solid var(--border-hover);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card) 70%, transparent);
-}
-.lp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 25%, transparent); }
-.lp-hero h2 {
-  margin: 18px 0 14px;
-  font-size: clamp(2rem, 4.4vw, 3.1rem);
-  line-height: 1.08;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-.lp-hero h2 em {
-  font-style: normal;
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, var(--up)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.lp-lead { margin: 0; max-width: 560px; font-size: 1.05rem; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
-.lp-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-.lp-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-  text-decoration: none;
-  border: 1px solid var(--border-hover);
-  border-radius: 10px;
-  background: var(--card-2);
-  transition: transform .15s ease, border-color .15s ease, background .15s ease;
-}
-.lp-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
-.lp-btn.is-primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-.lp-btn.is-primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
-.lp-btn.is-ghost { background: transparent; border-color: transparent; color: var(--muted); }
-.lp-btn.is-ghost:hover { color: var(--accent); }
-/* "Run benchmark" (and download) sit in the button row as secondary buttons */
-.lp-actions, .lp-actions .benchmark-actions { display: contents; }
-.lp-actions .benchmark-action {
-  height: 40px; min-height: 40px; padding: 0 16px; font-size: 14px; font-weight: 600; border-radius: 10px;
-  color: var(--text); background: var(--card-2); border: 1px solid var(--border-hover); box-shadow: none;
-}
-.lp-actions .benchmark-action:hover { border-color: var(--accent); background: var(--card-2); }
-
-.lp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.lp-stats > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--card-2) 85%, transparent);
-  backdrop-filter: blur(6px);
-}
-.lp-stats > div.is-main { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
-.lp-stats dt { font-size: 12.5px; color: var(--muted); }
-.lp-stats dd { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.lp-stats .is-main dd { font-size: 2.6rem; color: var(--accent); }
-.lp-stats span { font-size: 12px; color: var(--muted); }
+#root { position: relative; z-index: 1; }
 
 /* sections below the leaderboard */
 .lp-section { margin: 56px 0 0; }
@@ -110,27 +24,6 @@
 .lp-kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .lp-section h2 { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.025em; }
 .lp-section > header p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
-
-.lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.lp-steps li {
-  position: relative;
-  padding: 22px 22px 24px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--card);
-}
-.lp-step-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.lp-step-n { position: absolute; top: 22px; right: 22px; font-size: 12px; font-weight: 600; color: var(--placeholder); font-variant-numeric: tabular-nums; }
-.lp-steps h3 { margin: 16px 0 6px; font-size: 1.02rem; font-weight: 650; }
-.lp-steps p { margin: 0; font-size: .9rem; line-height: 1.6; color: var(--muted); }
 
 .lp-companies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .lp-companies a {
@@ -150,14 +43,6 @@
 .lp-companies span { display: flex; flex-direction: column; min-width: 0; }
 .lp-companies small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-companies strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.lp-metrics { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--border); }
-.lp-metrics > div { padding: 16px 18px; background: var(--card); }
-.lp-metrics dt { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 650; }
-.lp-metrics dt span { font-size: 11.5px; font-weight: 500; color: var(--muted); }
-.lp-metrics dd { margin: 6px 0 0; font-size: .86rem; line-height: 1.55; color: var(--muted); }
-.lp-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
-.lp-more:hover { text-decoration: underline; }
 
 /* footer of every page */
 .lp-footer {
@@ -180,23 +65,13 @@
 #leaderboard { scroll-margin-top: 16px; }
 
 @media (max-width: 860px) {
-  .lp-hero { grid-template-columns: 1fr; padding: 32px 24px; gap: 28px; }
-  .lp-steps, .lp-metrics { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .lp-hero { padding: 26px 18px; border-radius: 16px; }
-  .lp-lead { font-size: .98rem; }
-  .lp-ctas .lp-btn { flex: 1 1 auto; justify-content: center; }
-  .lp-stats dd { font-size: 1.5rem; }
-  .lp-stats .is-main dd { font-size: 2.1rem; }
   .lp-footer { grid-template-columns: 1fr; }
   .lp-section { margin-top: 44px; }
-  .lp-eyebrow-date { display: none; }
-  .lp-stats > div { padding: 12px 12px; }
-  .lp-stats > div:not(.is-main) span { display: none; }
   .lp-companies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .lp-companies a { padding: 10px; gap: 9px; }
   .lp-companies img { width: 24px; height: 24px; }
   .lp-companies strong { font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .lp-btn, .lp-companies a { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-companies a { transition: none; } }
