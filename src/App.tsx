@@ -12,6 +12,7 @@ import { RefreshButton } from "./RefreshButton";
 import { USAGE_COLUMNS, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
 import { ArchitectureIcon } from "./ArchitectureIcon";
 import { entriesForTasks, taskIds, usagePerTask, type UsageKey } from "./tasks";
+import { isCompanyVersion } from "./company-version";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
 const publishedData = dataJson as LeaderboardData;
@@ -28,6 +29,7 @@ const data: LeaderboardData = {
   })),
 };
 const TaskExplorer = lazy(() => import("./TaskExplorer"));
+const CompanyResults = lazy(() => import("./CompanyResults"));
 const TaskCatalog = lazy(() => import("./TaskCatalog"));
 const RunBenchmark = lazy(() => import("./RunBenchmark"));
 const ModelComparison = lazy(() => import("./TaskComparison").then((module) => ({ default: module.TaskComparison })));
@@ -653,6 +655,19 @@ export default function App() {
     setTooltip((tip) => (tip ? { ...tip, x: event.clientX, y: event.clientY } : tip));
   }
 
+  const pageVersion = benchmark.versions.find((item) => item.id === new URLSearchParams(window.location.search).get("version")) ?? benchmark.versions[0];
+  if (/\/(tasks|model)\.html$/.test(window.location.pathname) && isCompanyVersion(pageVersion)) {
+    return <Suspense fallback={<p className="page" role="status">Loading results…</p>}>
+      <CompanyResults benchmark={benchmark} version={pageVersion} themeControl={
+        <button type="button" className="theme-toggle"
+          onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          title={theme === "dark" ? "Light theme" : "Dark theme"}>
+          {theme === "dark" ? <MoonIcon /> : <SunIcon />}
+        </button>
+      } />
+    </Suspense>;
+  }
   if (/\/(tasks|model)\.html$/.test(window.location.pathname)) {
     return <Suspense fallback={<p className="page" role="status">Loading tasks…</p>}>
       <TaskExplorer benchmark={benchmark} themeControl={
@@ -745,7 +760,9 @@ export default function App() {
           aria-label="Benchmark version"
           value={version.id}
           onChange={(event) => {
-            if (event.target.value === "v0.5" && view === "tasks") window.location.href = "./companies.html?version=v0.5";
+            const target = benchmark.versions.find((item) => item.id === event.target.value);
+            if (view === "tasks" && isCompanyVersion(target)) window.location.href = `./tasks.html?version=${encodeURIComponent(event.target.value)}`;
+            else if (event.target.value === "v0.5" && view === "tasks") window.location.href = "./companies.html?version=v0.5";
             else changeSelection({ ...selection, versionId: event.target.value });
           }}
         >
@@ -757,7 +774,8 @@ export default function App() {
         </select>
       </div>
       <ViewSelector value={view} onChange={(view) => {
-        if (view === "tasks") window.location.href = "./companies.html?version=v0.5";
+        if (view === "tasks" && isCompanyVersion(version)) window.location.href = `./tasks.html?version=${encodeURIComponent(version.id)}`;
+        else if (view === "tasks") window.location.href = "./companies.html?version=v0.5";
         else if (isRunPage) window.location.href = `./?${new URLSearchParams({ version: version.id, view })}`;
         else changeSelection({ ...selection, view });
       }} />
@@ -937,7 +955,10 @@ export default function App() {
             </Filters>
           </div>
 
-          {!version.metrics.some((metric) => metric.key === "far") ? null : visible.length > 0 ? (
+          {!version.metrics.some((metric) => metric.key === "far") ? (
+            <p className="empty">Positioning plots FAR against FRR and UADR. {version.label} company runs measure UADR only so far,
+              so there is nothing to plot yet. See the <a href={`./tasks.html?version=${encodeURIComponent(version.id)}`}>results per company</a>.</p>
+          ) : visible.length > 0 ? (
             <div className="quad-grid">
               <QuadrantChart
                 title="Validator space (FAR–FRR)"

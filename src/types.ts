@@ -43,6 +43,12 @@ export interface TaskResult {
   runs: number;
   counts: Counts;
   usage?: UsageTotals;
+  /** Company runs: the company's GitHub repository (owner/name). */
+  repo?: string;
+  /** Company runs: other measures of the run (on-time deliveries, health, regressions, ...). */
+  details?: Record<string, number | null | undefined>;
+  /** Company runs: score of each department, 0-1 (null = not measured for this company). */
+  departments?: Record<string, number | null>;
 }
 
 export interface EntryResult {
@@ -54,6 +60,8 @@ export interface EntryResult {
   tasks?: TaskResult[];
   url?: string;
   notes?: string;
+  /** Company runs: mean department scores over the companies that measure them. */
+  departments?: Record<string, number | null>;
 }
 
 export interface BenchmarkVersion {

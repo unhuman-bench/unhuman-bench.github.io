@@ -27,6 +27,16 @@ def vendors(models_toml: pathlib.Path) -> dict:
     return {m["key"]: m.get("vendor", "") for m in tomllib.loads(models_toml.read_text())["model"]}
 
 
+def mean_departments(tasks):
+    """Mean score of each department over the companies that measure it (None = measured by none)."""
+    names = sorted({k for t in tasks for k in t["departments"]})
+    out = {}
+    for k in names:
+        values = [t["departments"][k] for t in tasks if t["departments"].get(k) is not None]
+        out[k] = round(sum(values) / len(values), 4) if values else None
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=str(DESKTOP / "unhuman-bench-run" / "results" / "world"))
@@ -58,6 +68,12 @@ def main():
                            "requests": d["n"]["requests"], "delivered": d["n"]["delivered"]},
                 "usage": {"factorySeconds": round(d["seconds"], 3),
                           "totalTokens": u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)},
+                "repo": d.get("repo"),
+                "details": {"onTime": d["n"].get("on_time"), "days": d.get("days"), "health": d.get("health"),
+                            "regressions": d.get("regressions"), "incidents": d.get("incidents"),
+                            "badMerged": d.get("bad_merged"), "releases": d["n"].get("releases"),
+                            "deploys": d["n"].get("deploys"), "calls": u.get("calls")},
+                "departments": d.get("departments", {}),
             })
         model = model_dir.name
         any_run = next(iter(runs.values()))
@@ -70,6 +86,7 @@ def main():
             "usage": {"factorySeconds": round(sum(t["usage"]["factorySeconds"] for t in tasks), 3),
                       "totalTokens": sum(t["usage"]["totalTokens"] for t in tasks)},
             "taskRuns": len(tasks),
+            "departments": mean_departments(tasks),
             "tasks": tasks,
             "notes": f"{any_run.get('agent', model)} · {len(tasks)}/{len(companies)} companies"
                      + (f" (missing: {', '.join(missing)})" if missing else ""),

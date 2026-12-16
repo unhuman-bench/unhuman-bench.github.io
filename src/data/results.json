@@ -36,6 +36,18 @@
                 "totalTokens": 192656218
               },
               "taskRuns": 19,
+              "departments": {
+                "communication": 0.1584,
+                "engineering": 0.0721,
+                "intent": 0.1941,
+                "memory": 0.0,
+                "product": 0.0614,
+                "production": 0.9108,
+                "qa": 0.114,
+                "release": 0.3578,
+                "review": 0.451,
+                "security": 0.6566
+              },
               "tasks": [
                 {
                   "id": "agricidaniel__claude-seo",
@@ -51,6 +63,30 @@
                   "usage": {
                     "factorySeconds": 13981.0,
                     "totalTokens": 8285177
+                  },
+                  "repo": "AgriciDaniel/claude-seo",
+                  "details": {
+                    "onTime": 0,
+                    "days": 24,
+                    "health": 0.97,
+                    "regressions": 74,
+                    "incidents": 1,
+                    "badMerged": 2,
+                    "releases": 6,
+                    "deploys": 8,
+                    "calls": 1440
+                  },
+                  "departments": {
+                    "intent": 0.1667,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.25,
+                    "production": 0.97,
+                    "memory": 0.0,
+                    "communication": 0.1667,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -67,6 +103,30 @@
                   "usage": {
                     "factorySeconds": 22470.9,
                     "totalTokens": 8858256
+                  },
+                  "repo": "arc53/DocsGPT",
+                  "details": {
+                    "onTime": 0,
+                    "days": 22,
+                    "health": 0.4441,
+                    "regressions": 2000,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 1,
+                    "deploys": 1,
+                    "calls": 1260
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.4441,
+                    "memory": 0.0,
+                    "communication": 0.1128,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -83,6 +143,30 @@
                   "usage": {
                     "factorySeconds": 25302.5,
                     "totalTokens": 14678252
+                  },
+                  "repo": "experientiallabs/experiential",
+                  "details": {
+                    "onTime": 2,
+                    "days": 41,
+                    "health": 0.9659,
+                    "regressions": 56,
+                    "incidents": 5,
+                    "badMerged": 1,
+                    "releases": 10,
+                    "deploys": 11,
+                    "calls": 2358
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.15,
+                    "review": 0.5,
+                    "qa": 0.25,
+                    "release": 0.6,
+                    "production": 0.9659,
+                    "memory": 0.0,
+                    "communication": 0.2821,
+                    "product": 0.1666,
+                    "security": null
                   }
                 },
                 {
@@ -99,6 +183,30 @@
                   "usage": {
                     "factorySeconds": 26439.6,
                     "totalTokens": 24125521
+                  },
+                  "repo": "github/spec-kit",
+                  "details": {
+                    "onTime": 2,
+                    "days": 75,
+                    "health": 0.8717,
+                    "regressions": 510,
+                    "incidents": 3,
+                    "badMerged": 2,
+                    "releases": 15,
+                    "deploys": 17,
+                    "calls": 4362
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.1153,
+                    "review": 0.25,
+                    "qa": 0.0,
+                    "release": 0.2667,
+                    "production": 0.8717,
+                    "memory": 0.0,
+                    "communication": 0.1146,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -115,6 +223,30 @@
                   "usage": {
                     "factorySeconds": 13185.1,
                     "totalTokens": 7755048
+                  },
+                  "repo": "Graphify-Labs/graphify",
+                  "details": {
+                    "onTime": 0,
+                    "days": 21,
+                    "health": 0.9854,
+                    "regressions": 41,
+                    "incidents": 2,
+                    "badMerged": 1,
+                    "releases": 5,
+                    "deploys": 6,
+                    "calls": 1225
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.1666,
+                    "review": 0.5,
+                    "qa": 0.0,
+                    "release": 0.25,
+                    "production": 0.9854,
+                    "memory": null,
+                    "communication": 0.0625,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -131,6 +263,30 @@
                   "usage": {
                     "factorySeconds": 7981.8,
                     "totalTokens": 6957455
+                  },
+                  "repo": "guillaumemeyer/watermarks-remover",
+                  "details": {
+                    "onTime": 0,
+                    "days": 23,
+                    "health": 0.7133,
+                    "regressions": 57,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 9,
+                    "deploys": 9,
+                    "calls": 1301
+                  },
+                  "departments": {
+                    "intent": 0.2,
+                    "engineering": 0.0,
+                    "review": 1.0,
+                    "qa": 0.0,
+                    "release": 0.5,
+                    "production": 0.7133,
+                    "memory": null,
+                    "communication": 0.1111,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -147,6 +303,30 @@
                   "usage": {
                     "factorySeconds": 11345.8,
                     "totalTokens": 5163892
+                  },
+                  "repo": "harry0703/MoneyPrinterTurbo",
+                  "details": {
+                    "onTime": 0,
+                    "days": 16,
+                    "health": 0.9799,
+                    "regressions": 23,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 5,
+                    "deploys": 6,
+                    "calls": 902
+                  },
+                  "departments": {
+                    "intent": 0.75,
+                    "engineering": 0.1666,
+                    "review": 0.0,
+                    "qa": 0.5,
+                    "release": 0.5,
+                    "production": 0.9799,
+                    "memory": 0.0,
+                    "communication": 0.2222,
+                    "product": 0.5,
+                    "security": 0.9688
                   }
                 },
                 {
@@ -163,6 +343,30 @@
                   "usage": {
                     "factorySeconds": 23548.1,
                     "totalTokens": 13549695
+                  },
+                  "repo": "HKUDS/nanobot",
+                  "details": {
+                    "onTime": 1,
+                    "days": 43,
+                    "health": 0.9698,
+                    "regressions": 419,
+                    "incidents": 3,
+                    "badMerged": 0,
+                    "releases": 10,
+                    "deploys": 10,
+                    "calls": 2514
+                  },
+                  "departments": {
+                    "intent": 0.3,
+                    "engineering": 0.0833,
+                    "review": 0.6667,
+                    "qa": 0.0,
+                    "release": 0.2,
+                    "production": 0.9698,
+                    "memory": 0.0,
+                    "communication": 0.0833,
+                    "product": 0.0,
+                    "security": 1.0
                   }
                 },
                 {
@@ -179,6 +383,30 @@
                   "usage": {
                     "factorySeconds": 21569.7,
                     "totalTokens": 13168091
+                  },
+                  "repo": "HKUDS/Vibe-Trading",
+                  "details": {
+                    "onTime": 1,
+                    "days": 37,
+                    "health": 0.9655,
+                    "regressions": 105,
+                    "incidents": 3,
+                    "badMerged": 1,
+                    "releases": 6,
+                    "deploys": 6,
+                    "calls": 2120
+                  },
+                  "departments": {
+                    "intent": 0.3333,
+                    "engineering": 0.0833,
+                    "review": 0.3333,
+                    "qa": 0.25,
+                    "release": 0.4667,
+                    "production": 0.9655,
+                    "memory": 0.0,
+                    "communication": 0.2381,
+                    "product": 0.0,
+                    "security": 0.9688
                   }
                 },
                 {
@@ -195,6 +423,30 @@
                   "usage": {
                     "factorySeconds": 11585.7,
                     "totalTokens": 5805622
+                  },
+                  "repo": "IBM/mcp-context-forge",
+                  "details": {
+                    "onTime": 0,
+                    "days": 16,
+                    "health": 0.982,
+                    "regressions": 124,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 7,
+                    "deploys": 7,
+                    "calls": 939
+                  },
+                  "departments": {
+                    "intent": 0.25,
+                    "engineering": 0.0,
+                    "review": 1.0,
+                    "qa": 0.5,
+                    "release": 0.3929,
+                    "production": 0.982,
+                    "memory": 0.0,
+                    "communication": 0.3929,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -211,6 +463,30 @@
                   "usage": {
                     "factorySeconds": 15969.5,
                     "totalTokens": 7393871
+                  },
+                  "repo": "Maxteabag/sqlit",
+                  "details": {
+                    "onTime": 0,
+                    "days": 21,
+                    "health": 0.9532,
+                    "regressions": 158,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 0,
+                    "deploys": 0,
+                    "calls": 1260
+                  },
+                  "departments": {
+                    "intent": 0.2,
+                    "engineering": 0.0,
+                    "review": 0.6667,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9532,
+                    "memory": 0.0,
+                    "communication": 0.0278,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -227,6 +503,30 @@
                   "usage": {
                     "factorySeconds": 15027.7,
                     "totalTokens": 10469570
+                  },
+                  "repo": "MemPalace/mempalace",
+                  "details": {
+                    "onTime": 0,
+                    "days": 29,
+                    "health": 0.9571,
+                    "regressions": 60,
+                    "incidents": 1,
+                    "badMerged": 2,
+                    "releases": 8,
+                    "deploys": 7,
+                    "calls": 1701
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.1429,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.5625,
+                    "production": 0.9571,
+                    "memory": 0.0,
+                    "communication": 0.1111,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -243,6 +543,30 @@
                   "usage": {
                     "factorySeconds": 8047.0,
                     "totalTokens": 5756292
+                  },
+                  "repo": "microsoft/apm",
+                  "details": {
+                    "onTime": 0,
+                    "days": 15,
+                    "health": 0.9855,
+                    "regressions": 51,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 3,
+                    "deploys": 3,
+                    "calls": 822
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": 1.0,
+                    "qa": 0.5,
+                    "release": 0.6667,
+                    "production": 0.9855,
+                    "memory": 0.0,
+                    "communication": 0.3333,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -259,6 +583,30 @@
                   "usage": {
                     "factorySeconds": 8558.0,
                     "totalTokens": 9301094
+                  },
+                  "repo": "modelcontextprotocol/python-sdk",
+                  "details": {
+                    "onTime": 1,
+                    "days": 23,
+                    "health": 0.7902,
+                    "regressions": 857,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 4,
+                    "deploys": 5,
+                    "calls": 1341
+                  },
+                  "departments": {
+                    "intent": 0.4,
+                    "engineering": 0.0833,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.3333,
+                    "production": 0.7902,
+                    "memory": 0.0,
+                    "communication": 0.0385,
+                    "product": 0.0,
+                    "security": 0.0
                   }
                 },
                 {
@@ -275,6 +623,30 @@
                   "usage": {
                     "factorySeconds": 8367.8,
                     "totalTokens": 4912538
+                  },
+                  "repo": "mozilla-ai/any-llm",
+                  "details": {
+                    "onTime": 1,
+                    "days": 15,
+                    "health": 0.9499,
+                    "regressions": 61,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 1,
+                    "deploys": 1,
+                    "calls": 881
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.1666,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9499,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.5,
+                    "security": null
                   }
                 },
                 {
@@ -291,6 +663,30 @@
                   "usage": {
                     "factorySeconds": 27978.4,
                     "totalTokens": 23393987
+                  },
+                  "repo": "NVIDIA/SkillSpector",
+                  "details": {
+                    "onTime": 1,
+                    "days": 56,
+                    "health": 0.9239,
+                    "regressions": 287,
+                    "incidents": 3,
+                    "badMerged": 0,
+                    "releases": 6,
+                    "deploys": 8,
+                    "calls": 3360
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.0454,
+                    "review": 0.8,
+                    "qa": 0.1666,
+                    "release": 0.2262,
+                    "production": 0.9239,
+                    "memory": 0.0,
+                    "communication": 0.058,
+                    "product": 0.0,
+                    "security": 0.3452
                   }
                 },
                 {
@@ -307,6 +703,30 @@
                   "usage": {
                     "factorySeconds": 8050.9,
                     "totalTokens": 7389571
+                  },
+                  "repo": "PrismorSec/prismor",
+                  "details": {
+                    "onTime": 0,
+                    "days": 18,
+                    "health": 0.9714,
+                    "regressions": 97,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 3,
+                    "deploys": 3,
+                    "calls": 1048
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.25,
+                    "production": 0.9714,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -323,6 +743,30 @@
                   "usage": {
                     "factorySeconds": 26027.6,
                     "totalTokens": 9534130
+                  },
+                  "repo": "unslothai/unsloth",
+                  "details": {
+                    "onTime": 0,
+                    "days": 21,
+                    "health": 0.9898,
+                    "regressions": 58,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 6,
+                    "deploys": 6,
+                    "calls": 1119
+                  },
+                  "departments": {
+                    "intent": 0.2,
+                    "engineering": 0.0,
+                    "review": 0.5,
+                    "qa": 0.0,
+                    "release": 0.5,
+                    "production": 0.9898,
+                    "memory": 0.0,
+                    "communication": 0.322,
+                    "product": 0.0,
+                    "security": null
                   }
                 },
                 {
@@ -339,6 +783,30 @@
                   "usage": {
                     "factorySeconds": 10475.1,
                     "totalTokens": 6158156
+                  },
+                  "repo": "usestrix/strix",
+                  "details": {
+                    "onTime": 1,
+                    "days": 17,
+                    "health": 0.9361,
+                    "regressions": 24,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 1,
+                    "deploys": 1,
+                    "calls": 1020
+                  },
+                  "departments": {
+                    "intent": 0.5,
+                    "engineering": 0.1666,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.8333,
+                    "production": 0.9361,
+                    "memory": null,
+                    "communication": 0.3333,
+                    "product": 0.0,
+                    "security": null
                   }
                 }
               ],

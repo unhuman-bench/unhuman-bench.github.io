@@ -1,0 +1,16 @@
+/* v0.5 company results page (CompanyResults.tsx) */
+.company-results .company-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px 24px;
+  margin: 8px 0 0;
+}
+.company-results .company-stats dt { color: var(--muted); font-size: .72rem; margin-bottom: 4px; }
+.company-results .company-stats dd { margin: 0; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.company-results .results-table th,
+.company-results .results-table td { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+.company-results .results-table th.num,
+.company-results .results-table td.num { text-align: right; }
+.company-results .results-table th.col-metric { text-align: right; min-width: 120px; }
+.company-results .results-table td.col-metric { min-width: 120px; }
+.company-results .card + .card { margin-top: 20px; }
