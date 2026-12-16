@@ -37,7 +37,10 @@ export function ProviderLogo({ provider }: { provider: string }) {
 }
 
 export function derive(entry: EntryResult): { entry: EntryResult; rates: Record<string, number> } {
-  const { ta, fa, fr, tr } = entry.counts;
+  const { ta, fa, fr, tr, requests, delivered } = entry.counts;
+  if (requests !== undefined) {
+    return { entry, rates: { uadr: requests ? (delivered ?? 0) / requests : 0 } };
+  }
   const n = ta + fa + fr + tr;
   const farDen = fa + tr;
   const frrDen = ta + fr;

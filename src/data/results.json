@@ -5,6 +5,348 @@
       "name": "Unhuman Bench",
       "versions": [
         {
+          "id": "v0.5",
+          "label": "v0.5",
+          "updated": "2026-12-16",
+          "rankBy": "uadr",
+          "metrics": [
+            {
+              "key": "uadr",
+              "label": "UADR",
+              "direction": "higher",
+              "percent": true,
+              "formula": "delivered / requests",
+              "description": "Unassisted Acceptable Delivery Rate — requests whose hidden tests pass in production at the end of the run, without human help, over requested deliveries."
+            }
+          ],
+          "results": [
+            {
+              "name": "qwen3-coder-480b · world",
+              "provider": "Alibaba",
+              "counts": {
+                "ta": 0,
+                "fa": 0,
+                "fr": 0,
+                "tr": 0,
+                "requests": 102,
+                "delivered": 6
+              },
+              "usage": {
+                "factorySeconds": 305912.2,
+                "totalTokens": 192656218
+              },
+              "taskRuns": 19,
+              "tasks": [
+                {
+                  "id": "agricidaniel__claude-seo",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 13981.0,
+                    "totalTokens": 8285177
+                  }
+                },
+                {
+                  "id": "arc53__docsgpt",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 22470.9,
+                    "totalTokens": 8858256
+                  }
+                },
+                {
+                  "id": "experientiallabs__experiential",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 10,
+                    "delivered": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 25302.5,
+                    "totalTokens": 14678252
+                  }
+                },
+                {
+                  "id": "github__spec-kit",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 13,
+                    "delivered": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 26439.6,
+                    "totalTokens": 24125521
+                  }
+                },
+                {
+                  "id": "graphify-labs__graphify",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 13185.1,
+                    "totalTokens": 7755048
+                  }
+                },
+                {
+                  "id": "guillaumemeyer__watermarks-remover",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 5,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 7981.8,
+                    "totalTokens": 6957455
+                  }
+                },
+                {
+                  "id": "harry0703__moneyprinterturbo",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 11345.8,
+                    "totalTokens": 5163892
+                  }
+                },
+                {
+                  "id": "hkuds__nanobot",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 23548.1,
+                    "totalTokens": 13549695
+                  }
+                },
+                {
+                  "id": "hkuds__vibe-trading",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 21569.7,
+                    "totalTokens": 13168091
+                  }
+                },
+                {
+                  "id": "ibm__mcp-context-forge",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 11585.7,
+                    "totalTokens": 5805622
+                  }
+                },
+                {
+                  "id": "maxteabag__sqlit",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 5,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 15969.5,
+                    "totalTokens": 7393871
+                  }
+                },
+                {
+                  "id": "mempalace__mempalace",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 7,
+                    "delivered": 2
+                  },
+                  "usage": {
+                    "factorySeconds": 15027.7,
+                    "totalTokens": 10469570
+                  }
+                },
+                {
+                  "id": "microsoft__apm",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 8047.0,
+                    "totalTokens": 5756292
+                  }
+                },
+                {
+                  "id": "modelcontextprotocol__python-sdk",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 8558.0,
+                    "totalTokens": 9301094
+                  }
+                },
+                {
+                  "id": "mozilla-ai__any-llm",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 8367.8,
+                    "totalTokens": 4912538
+                  }
+                },
+                {
+                  "id": "nvidia__skillspector",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 11,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 27978.4,
+                    "totalTokens": 23393987
+                  }
+                },
+                {
+                  "id": "prismorsec__prismor",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 8050.9,
+                    "totalTokens": 7389571
+                  }
+                },
+                {
+                  "id": "unslothai__unsloth",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 26027.6,
+                    "totalTokens": 9534130
+                  }
+                },
+                {
+                  "id": "usestrix__strix",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0
+                  },
+                  "usage": {
+                    "factorySeconds": 10475.1,
+                    "totalTokens": 6158156
+                  }
+                }
+              ],
+              "notes": "vllm/qwen3-coder-480b · 19/19 companies"
+            }
+          ]
+        },
+        {
           "id": "v0.3",
           "label": "v0.3",
           "updated": "2026-12-10",

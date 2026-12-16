@@ -1,4 +1,4 @@
-import type { BenchmarkVersion, EntryResult, UsageTotals } from "./types";
+import type { BenchmarkVersion, Counts, EntryResult, UsageTotals } from "./types";
 
 export type UsageKey = keyof UsageTotals;
 
@@ -21,8 +21,12 @@ export function entriesForTasks(version: BenchmarkVersion, selected: string[] | 
   return version.results.flatMap((entry) => {
     const tasks = entry.tasks?.filter((task) => ids.has(task.id)) ?? [];
     if (!tasks.length) return [];
-    const counts = { ta: 0, fa: 0, fr: 0, tr: 0 };
+    const counts: Counts = { ta: 0, fa: 0, fr: 0, tr: 0 };
     for (const task of tasks) for (const key of ["ta", "fa", "fr", "tr"] as const) counts[key] += task.counts[key];
+    if (tasks.every((task) => task.counts.requests !== undefined)) {
+      counts.requests = tasks.reduce((sum, task) => sum + (task.counts.requests ?? 0), 0);
+      counts.delivered = tasks.reduce((sum, task) => sum + (task.counts.delivered ?? 0), 0);
+    }
     const usage: UsageTotals = {};
     for (const key of ["factorySeconds", "totalTokens", "costUsd"] as const) {
       const values = tasks.map((task) => task.usage?.[key]);

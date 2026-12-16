@@ -149,14 +149,25 @@ function computeRanks(list: Derived[], key: string, direction: Direction): Map<s
 }
 
 function episodeSummary(label: string, list: Derived[]): string {
-  const sizes = [...new Set(list.map((d) => d.entry.counts.ta + d.entry.counts.fa + d.entry.counts.fr + d.entry.counts.tr))];
+  const company = list.length > 0 && list.every((d) => d.entry.counts.requests !== undefined);
+  const sizes = [...new Set(list.map((d) => company ? d.entry.counts.requests ?? 0
+    : d.entry.counts.ta + d.entry.counts.fa + d.entry.counts.fr + d.entry.counts.tr))];
   if (sizes.length === 0) return "";
   const n = sizes.length === 1 ? `${sizes[0]}` : `${Math.min(...sizes)}–${Math.max(...sizes)}`;
-  return `In ${label}, each row covers ${n} episodes.`;
+  return `In ${label}, each row covers ${n} ${company ? "requests" : "episodes"}.`;
 }
 
-function pct(value: number): string {
-  return `${(value * 100).toFixed(1)}%`;
+function pct(value: number | undefined): string {
+  return typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : "—";
+}
+
+/** Tooltip lines for the raw counts behind a row: deliveries for company runs, else the confusion matrix. */
+function countLines(counts: EntryResult["counts"]): TooltipLine[] {
+  if (counts.requests !== undefined) return [{ label: "Delivered / Requests", value: `${counts.delivered ?? 0} / ${counts.requests}` }];
+  return [
+    { label: "TA / FR", value: `${counts.ta} / ${counts.fr}` },
+    { label: "FA / TR", value: `${counts.fa} / ${counts.tr}` },
+  ];
 }
 
 function clamp01(value: number): number {
@@ -606,12 +617,9 @@ export default function App() {
 
   function buildEntryTooltip(event: MouseEvent, d: Derived, extra?: TooltipLine): void {
     const lines: TooltipLine[] = [
-      { label: "UADR", value: pct(d.rates.uadr) },
-      { label: "CGR", value: pct(d.rates.cgr) },
-      { label: "FAR", value: pct(d.rates.far) },
-      { label: "FRR", value: pct(d.rates.frr) },
-      { label: "TA / FR", value: `${d.entry.counts.ta} / ${d.entry.counts.fr}` },
-      { label: "FA / TR", value: `${d.entry.counts.fa} / ${d.entry.counts.tr}` },
+      ...(["uadr", "cgr", "far", "frr"] as const).filter((key) => d.rates[key] !== undefined)
+        .map((key) => ({ label: key.toUpperCase(), value: pct(d.rates[key]) })),
+      ...countLines(d.entry.counts),
     ];
     if (extra) lines.push(extra);
     setTooltip({
@@ -628,8 +636,7 @@ export default function App() {
     const lines: TooltipLine[] = [
       { label: "Score", value: metric.percent === false ? value.toFixed(3) : pct(value) },
       { label: "Rank", value: `#${ranks.get(d.entry.name) ?? "—"}` },
-      { label: "TA / FR", value: `${d.entry.counts.ta} / ${d.entry.counts.fr}` },
-      { label: "FA / TR", value: `${d.entry.counts.fa} / ${d.entry.counts.tr}` },
+      ...countLines(d.entry.counts),
     ];
     if (metric.formula) lines.push({ label: "Formula", value: metric.formula });
     if (metric.description) lines.push({ label: "About", value: metric.description });
@@ -930,7 +937,7 @@ export default function App() {
             </Filters>
           </div>
 
-          {visible.length > 0 ? (
+          {!version.metrics.some((metric) => metric.key === "far") ? null : visible.length > 0 ? (
             <div className="quad-grid">
               <QuadrantChart
                 title="Validator space (FAR–FRR)"

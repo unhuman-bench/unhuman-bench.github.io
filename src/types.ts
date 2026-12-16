@@ -22,6 +22,11 @@ export interface Counts {
   fr: number;
   /** True rejection: incorrect change rejected. */
   tr: number;
+  /** Company runs (v0.5+): requests the company asked for. When set, UADR = delivered / requests
+   *  and the confusion-matrix rates (CGR, FAR, FRR) are not measured. */
+  requests?: number;
+  /** Company runs: requests whose hidden tests pass in production at the end. */
+  delivered?: number;
 }
 
 /** Totals covering every episode in a row or task; omitted fields were not recorded. */
