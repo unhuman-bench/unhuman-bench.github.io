@@ -13,10 +13,13 @@
     <meta property="og:image" content="https://unhuman-bench.github.io/og-image.png" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="./icons/favicon.ico" sizes="16x16 32x32 48x48" />
-    <title>Unhuman Bench v0.5 — Companies</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/unhuman-icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <title>Unhuman Bench — Tasks</title>
     <script>
       try {
-        document.documentElement.dataset.theme = localStorage.getItem("theme") === "light" ? "light" : "dark";
+        var theme = localStorage.getItem("theme");
+        document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
       } catch (error) {
         document.documentElement.dataset.theme = "dark";
       }
