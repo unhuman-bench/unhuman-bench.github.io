@@ -40,7 +40,7 @@
 .cf-top .cf-select { flex: 1; min-width: 0; }
 .cf-top select { width: 100%; font-weight: 650; }
 .cf-repo { font-size: .8rem; white-space: nowrap; }
-.cf-pair { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 28px; padding-bottom: 28px; }
+.cf-pair { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 28px; padding-bottom: 28px; }
 /* company → agent, company → memory */
 .cf-pair::before {
   content: ""; position: absolute; top: -28px; left: 25%; right: 25%; height: 28px;
@@ -51,6 +51,8 @@
   content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 16px;
   border: 1.5px solid var(--border-hover); border-top: 0; border-radius: 0 0 8px 8px;
 }
+.cf-pair.is-single::before,
+.cf-pair.is-single::after { left: 50%; right: auto; width: 0; border: 0; border-left: 1.5px solid var(--border-hover); border-radius: 0; }
 .cf-box {
   display: flex; align-items: center; gap: 10px; padding: 10px 14px; width: 260px; text-align: left;
   background: color-mix(in srgb, var(--muted) 10%, var(--card)); font: inherit;
