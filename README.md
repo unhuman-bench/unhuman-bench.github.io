@@ -38,11 +38,13 @@ real fixes, run on what is deployed in production.
 
 The main metric is **CAI**, the Company Autonomy Index: how much of a whole company's work the agent does,
 across all ten departments. 0% is the company with nobody at work; 100% is what the project's real team did.
+No shortcut earns anything: blind answers, empty releases, posts and replies without the work behind them all
+score 0, and a company not finished counts 0 ([how](https://unhuman-bench.github.io/guide.html#guide-metrics)).
 Each department also has its own score, and **UADR** is the engineering department's delivery rate.
 
 | Model | CAI | UADR | Durability | FAR ↓ | FRR ↓ | Health |
 |---|---:|---:|---:|---:|---:|---:|
-| qwen3-coder-480b | 17.3% | 5.9% | 24.0% | 87.5% | 0.0% | 91.1% |
+| qwen3-coder-480b | 8.1% | 5.9% | 24.0% | 87.5% | 0.0% | 91.1% |
 
 <sub>v0.5, 19 companies, updated 2026-12-16. More models are running; the
 [live leaderboard](https://unhuman-bench.github.io) is always current.</sub>

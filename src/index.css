@@ -1311,3 +1311,17 @@ h1 .site-brand {
 
 .guide-steps { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 10px; line-height: 1.6; }
 .guide-steps li::marker { color: var(--accent); font-weight: 600; }
+
+/* one-sentence metric hints (hint-layer.ts) */
+[data-hint] { cursor: help; }
+button[data-hint] { cursor: pointer; }
+#hint-tip {
+  position: fixed; z-index: 1000; max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px;
+  border-radius: 6px; background: #1f2328; color: #fff; font-size: 12px; line-height: 1.4; font-weight: 400;
+  text-align: left; white-space: normal; pointer-events: none; opacity: 0; transition: opacity 80ms;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+#hint-tip.is-visible { opacity: 1; }
+@media (prefers-color-scheme: dark) { #hint-tip { background: #f0f3f6; color: #1f2328; } }
+:root[data-theme="dark"] #hint-tip { background: #f0f3f6; color: #1f2328; }
+:root[data-theme="light"] #hint-tip { background: #1f2328; color: #fff; }

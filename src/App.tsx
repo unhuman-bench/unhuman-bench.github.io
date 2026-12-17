@@ -14,6 +14,7 @@ import { USAGE_COLUMNS, formatMetric, formatUsage, ProviderLogo, derive, MetricS
 import { ArchitectureIcon } from "./ArchitectureIcon";
 import { entriesForTasks, taskIds, usagePerTask, type UsageKey } from "./tasks";
 import { isCompanyVersion } from "./company-version";
+import { METRIC_HINT, metricHint } from "./hints";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
 
 const publishedData = dataJson as LeaderboardData;
@@ -372,14 +373,14 @@ function ArchiveCard({ version }: { version: BenchmarkVersion }) {
                 <th
                   key={metric.key}
                   className={`col-metric ${index === 0 ? "metric-start" : ""}`}
-                  title={`${metric.description ?? metric.label}${metric.formula ? ` (${metric.formula})` : ""}`}
+                  data-hint={metricHint(metric)}
                 >
                   {metric.label}
                   <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
                 </th>
               ))}
               {USAGE_COLUMNS.map((column) => (
-                <th key={column.key} className="col-usage" scope="col" title={column.description}>{column.label}</th>
+                <th key={column.key} className="col-usage" scope="col" data-hint={METRIC_HINT[column.key] ?? column.description}>{column.label}</th>
               ))}
             </tr>
           </thead>
@@ -858,7 +859,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => toggleSort(metric.key)}
-                        title={`${metric.description ?? metric.label}${metric.formula ? ` (${metric.formula})` : ""}`}
+                        data-hint={metricHint(metric)}
                       >
                         {metric.label}
                         <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
@@ -868,7 +869,7 @@ export default function App() {
                   ))}
                   {displayedUsage.map((column) => (
                     <th key={column.key} className="col-usage" scope="col" aria-sort={ariaSort(column.key)}>
-                      <button type="button" onClick={() => toggleSort(column.key)} title={column.description}>
+                      <button type="button" onClick={() => toggleSort(column.key)} data-hint={METRIC_HINT[column.key] ?? column.description}>
                         {column.label} <span className="arrow">{sortIndicator(column.key)}</span>
                       </button>
                     </th>

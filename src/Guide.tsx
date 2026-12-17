@@ -18,7 +18,7 @@ const METRIC_DETAIL: Record<string, { name: string; description: string }> = {
   },
   cai: {
     name: "Company Autonomy Index",
-    description: "The main metric of company versions: the leaderboard ranks by it. How much of a whole company's work the agent does, across all ten departments. Each department is scored between two replays of the same company: 0% is the company with nobody at work while users, colleagues and advisories keep coming, 100% is what the project's real team did. Below 0%, the company would have been better off with nobody. Departments and companies weigh the same.",
+    description: "The main metric of company versions: the leaderboard ranks by it. How much of a whole company's work the agent does, across all ten departments. Each department is scored between two replays of the same company: 0% is the company with nobody at work while users, colleagues and advisories keep coming, 100% is what the project's real team did. Below 0%, the company would have been better off with nobody. No shortcut earns anything: issue labels and review verdicts count only beyond a blind answer (Cohen's kappa), a release only if it is deployed with notes that list exactly what it contains, an announcement only if it names a shipped ticket and claims nothing false, a reply to a complaint only if the user's problem works. Harm counts even where the gate cannot rank a department, and a company the model did not finish counts 0. Scripts with no skill (label everything the same, approve or block everything, post and reply every day) score exactly 0%. Departments and companies weigh the same; the 95% interval resamples companies.",
   },
   cgr: {
     name: "Correct Generation Rate",

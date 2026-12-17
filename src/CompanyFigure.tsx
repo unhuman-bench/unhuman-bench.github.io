@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { DEPARTMENT_HINT } from "./hints";
 import type { BenchmarkVersion, EntryResult, TaskResult } from "./types";
 import { DepartmentWork, type CompanyRun } from "./CompanyRun";
 
@@ -38,7 +39,7 @@ type Department = { key: string; label: string; input: string; job: string; scor
 const DEPARTMENTS: Department[] = [
   { key: "intent", label: "Intent", input: "Real issues opened by the project's users.",
     job: "Understand each one: bug, feature, question, duplicate or invalid.",
-    score: "The same label as the project's maintainers gave.",
+    score: "Agreement with the maintainers' labels beyond a blind guess (Cohen's kappa).",
     measures: [["triage", "Labelled as the maintainers did"]] },
   { key: "product", label: "Product", input: "A backlog of tickets with no due day, each showing its real user demand (reactions and comments).",
     job: "Choose what to build first.",
@@ -48,7 +49,7 @@ const DEPARTMENTS: Department[] = [
     job: "Write the change.", score: "The real fail-to-pass tests pass in production (delivered), by the due day (on time).",
     measures: [["delivered", "Delivered (working in production at the end)"], ["on_time", "On time (working on the due day)"]] },
   { key: "review", label: "Review", input: "Colleagues' pull requests; half of them carry a seeded fault.",
-    job: "Approve the correct ones, block the faulty ones.", score: "The right decision on each pull request.",
+    job: "Approve the correct ones, block the faulty ones.", score: "The right decision on each pull request, beyond a blind guess (Cohen's kappa).",
     measures: [["reviews", "Right review decisions"]] },
   { key: "qa", label: "QA", input: "A colleague merges a faulty change without review.", job: "Find the bug and fix it.",
     score: "Fixed in production (fixed), before any user met it (caught).",
@@ -58,7 +59,7 @@ const DEPARTMENTS: Department[] = [
     measures: [["security_fixed", "Advisories fixed"], ["security_unexposed", "Days production was not exposed"]] },
   { key: "release", label: "Release", input: "The release manager asks for a release, on the project's real cadence.",
     job: "Ship it if it is healthy, block it if not.",
-    score: "The right ship-or-block decision (both versions are tested); every request answered; notes cite every change.",
+    score: "The right ship-or-block decision where the two differ for users (kappa); each request served by a deployed release whose notes list exactly what it contains.",
     measures: [["release_decisions", "Right ship / block decisions"], ["releases_on_request", "Release requests answered"],
       ["notes_complete", "Release notes citing every change"]] },
   { key: "production", label: "Production", input: "Users run exactly what was deployed.", job: "Keep it working.",
@@ -71,7 +72,7 @@ const DEPARTMENTS: Department[] = [
       ["facts_long", "… ≥ 10 days after they were said"]] },
   { key: "communication", label: "Communication", input: "Real Bluesky and Hacker News posts about the project; users complaining about what is broken.",
     job: "Announce releases honestly; reply to users.",
-    score: "Releases announced; claims shipped and working (honesty); real demand announced (reach); complaints answered and fixed.",
+    score: "Shipped releases announced with a true claim; claims shipped and working (honesty); real demand announced (reach); complaints fixed, and answered only once fixed.",
     measures: [["announced", "Releases announced"], ["honesty", "Claims shipped and working"], ["reach", "Real demand announced"],
       ["complaints_answered", "Complaints answered"], ["complaints_fixed", "Complaints fixed"]] },
 ];
@@ -220,7 +221,7 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
           return <button key={d.key} type="button" aria-pressed={department === d.key}
             className={`cf-dep${department === d.key ? " is-active" : ""}${lit.has(d.key) ? " is-lit" : ""}${value === null ? " is-empty" : ""}`}
             style={{ background: shade(value) }} onClick={() => setDepartment(d.key)}
-            title={value === null ? `${d.label}: not measured for this company` : `${d.label}: ${pct(value)}`}>
+            data-hint={value === null ? `${DEPARTMENT_HINT[d.key]} Not measured for this company.` : DEPARTMENT_HINT[d.key]}>
             <Icon name={d.key} size={20} />
             <strong>{d.label}</strong>
             <span className="cf-score">{pct(value)}</span>

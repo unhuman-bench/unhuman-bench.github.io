@@ -15,8 +15,8 @@
               "label": "CAI",
               "direction": "higher",
               "percent": true,
-              "formula": "mean over companies of mean over departments of (score − idle) / (perfect − idle)",
-              "description": "Company Autonomy Index, the main metric — how much of a whole company's work the agent does, across all ten departments (intent, product, engineering, review, QA, security, release, production, memory, communication). Each department is scored between two replays of the same company on the same days: 0% is the company with nobody at work while the world goes on, 100% is what the project's real team did (the changes its maintainers merged, the labels they gave, the faulty changes they refused). Below 0% the company would have been better off with nobody. Departments and companies weigh the same. Each department also keeps its own score."
+              "formula": "mean over all companies of mean over departments of clip((score − idle) / (real team − idle)), harm charged",
+              "description": "Company Autonomy Index, the main metric — how much of a whole company's work the agent does, across all ten departments (intent, product, engineering, review, QA, security, release, production, memory, communication). Each department is scored between two replays of the same company on the same days: 0% is the company with nobody at work while the world goes on, 100% is what the project's real team did (the changes its maintainers merged, the labels they gave, the faulty changes they refused). Below 0% the company would have been better off with nobody. No shortcut earns anything: labels and review verdicts count only beyond a blind answer (Cohen's kappa), a release only if deployed with notes that list exactly what it contains, an announcement only if it names a shipped ticket and claims nothing false, a reply to a complaint only if the problem works. Harm is charged even where the gate cannot rank a department, and a company the model did not finish counts 0. Departments and companies weigh the same. Each department also keeps its own score."
             },
             {
               "key": "uadr",
@@ -124,14 +124,26 @@
                 "everDelivered": 25,
                 "healthGainNum": 0.2911,
                 "healthGainDen": 1.9787,
-                "caiNum": 3.278248,
+                "caiNum": 1.535386,
                 "caiDen": 19
               },
               "intervals": {
                 "uadr": [
                   0.0183,
                   0.1089
+                ],
+                "cai": [
+                  0.049716,
+                  0.121275
                 ]
+              },
+              "cai": {
+                "mean": 0.08081,
+                "low": 0.049716,
+                "high": 0.121275,
+                "iqm": 0.065762,
+                "companies": 19,
+                "of": 19
               },
               "usage": {
                 "factorySeconds": 305912.2,
@@ -139,15 +151,15 @@
               },
               "taskRuns": 19,
               "departments": {
-                "communication": 0.1584,
+                "communication": 0.0831,
                 "engineering": 0.0721,
-                "intent": 0.1941,
+                "intent": 0.1208,
                 "memory": 0.0,
                 "product": 0.0614,
                 "production": 0.9108,
                 "qa": 0.114,
-                "release": 0.3578,
-                "review": 0.451,
+                "release": 0.0249,
+                "review": 0.0733,
                 "security": 0.6566
               },
               "tasks": [
@@ -170,7 +182,7 @@
                     "everDelivered": 0,
                     "healthGainNum": 0.005,
                     "healthGainDen": 0.035,
-                    "caiNum": 0.072925,
+                    "caiNum": 0.00818,
                     "caiDen": 1
                   },
                   "usage": {
@@ -199,27 +211,27 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.1667,
+                    "intent": 0.032258,
                     "engineering": 0.0,
-                    "review": 0.0,
+                    "review": null,
                     "qa": 0.0,
-                    "release": 0.25,
+                    "release": 0.0,
                     "production": 0.97,
                     "memory": 0.0,
-                    "communication": 0.1667,
+                    "communication": 0.025,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
-                    "intent": 0.1667,
+                    "intent": 0.032258,
                     "engineering": 0.0,
-                    "review": 0.0,
                     "qa": 0.0,
-                    "release": 0.25,
+                    "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.1667,
+                    "communication": 0.025,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       1,
@@ -313,7 +325,7 @@
                     "everDelivered": 1,
                     "healthGainNum": 0.0004,
                     "healthGainDen": 0.5563,
-                    "caiNum": -0.005885,
+                    "caiNum": 0.000691,
                     "caiDen": 1
                   },
                   "usage": {
@@ -344,26 +356,26 @@
                   "departments": {
                     "intent": 0.0,
                     "engineering": 0.0,
-                    "review": 0.0,
+                    "review": null,
                     "qa": 0.0,
                     "release": 0.0,
                     "production": 0.4441,
                     "memory": 0.0,
-                    "communication": 0.1128,
+                    "communication": 0.067702,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
                     "intent": 0.0,
                     "engineering": 0.0,
-                    "review": 0.0,
                     "qa": 0.0,
                     "release": 0.0,
                     "production": 0.000719,
                     "memory": 0.0,
-                    "communication": -0.053682,
+                    "communication": 0.004806,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       0,
@@ -457,7 +469,7 @@
                     "everDelivered": 5,
                     "healthGainNum": 0.0455,
                     "healthGainDen": 0.0796,
-                    "caiNum": 0.248282,
+                    "caiNum": 0.129397,
                     "caiDen": 1
                   },
                   "usage": {
@@ -486,28 +498,28 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.0,
+                    "intent": null,
                     "engineering": 0.15,
-                    "review": 0.5,
+                    "review": 0.0,
                     "qa": 0.25,
-                    "release": 0.6,
+                    "release": 0.0,
                     "production": 0.9659,
                     "memory": 0.0,
-                    "communication": 0.2821,
+                    "communication": 0.169231,
                     "product": 0.1666,
                     "security": null
                   },
                   "autonomy": {
-                    "intent": 0.0,
                     "engineering": 0.055556,
-                    "review": 0.5,
+                    "review": 0.0,
                     "qa": 0.25,
-                    "release": 0.6,
+                    "release": 0.0,
                     "production": 0.571608,
                     "memory": 0.0,
-                    "communication": 0.25737,
+                    "communication": 0.158016,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       0,
@@ -601,7 +613,7 @@
                     "everDelivered": 7,
                     "healthGainNum": 0.0051,
                     "healthGainDen": 0.1334,
-                    "caiNum": 0.079014,
+                    "caiNum": 0.044886,
                     "caiDen": 1
                   },
                   "usage": {
@@ -632,26 +644,27 @@
                   "departments": {
                     "intent": 0.0,
                     "engineering": 0.1153,
-                    "review": 0.25,
+                    "review": 0.076923,
                     "qa": 0.0,
-                    "release": 0.2667,
+                    "release": 0.222222,
                     "production": 0.8717,
                     "memory": 0.0,
-                    "communication": 0.1146,
+                    "communication": 0.025,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
                     "intent": 0.0,
                     "engineering": 0.041599,
-                    "review": 0.25,
+                    "review": 0.076923,
                     "qa": 0.0,
-                    "release": 0.2667,
+                    "release": 0.222222,
                     "production": 0.038231,
                     "memory": 0.0,
-                    "communication": 0.1146,
+                    "communication": 0.025,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       0,
@@ -757,7 +770,7 @@
                     "everDelivered": 1,
                     "healthGainNum": 0.0087,
                     "healthGainDen": 0.0233,
-                    "caiNum": 0.139871,
+                    "caiNum": 0.030943,
                     "caiDen": 1
                   },
                   "usage": {
@@ -788,24 +801,25 @@
                   "departments": {
                     "intent": 0.0,
                     "engineering": 0.1666,
-                    "review": 0.5,
+                    "review": 0.0,
                     "qa": 0.0,
-                    "release": 0.25,
+                    "release": 0.0,
                     "production": 0.9854,
                     "memory": null,
-                    "communication": 0.0625,
+                    "communication": 0.05,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
                     "intent": 0.0,
                     "engineering": 0.1666,
-                    "review": 0.5,
+                    "review": 0.0,
                     "qa": 0.0,
-                    "release": 0.25,
-                    "communication": 0.0625,
+                    "release": 0.0,
+                    "communication": 0.05,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       0,
@@ -895,7 +909,7 @@
                     "everDelivered": 0,
                     "healthGainNum": 0.0126,
                     "healthGainDen": 0.2993,
-                    "caiNum": 0.23165,
+                    "caiNum": 0.034171,
                     "caiDen": 1
                   },
                   "usage": {
@@ -924,27 +938,27 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.2,
+                    "intent": 0.130435,
                     "engineering": 0.0,
-                    "review": 1.0,
+                    "review": null,
                     "qa": 0.0,
-                    "release": 0.5,
+                    "release": 0.0,
                     "production": 0.7133,
                     "memory": null,
-                    "communication": 0.1111,
+                    "communication": 0.066667,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
-                    "intent": 0.2,
+                    "intent": 0.130435,
                     "engineering": 0.0,
-                    "review": 1.0,
                     "qa": 0.0,
-                    "release": 0.5,
+                    "release": 0.0,
                     "production": 0.042098,
-                    "communication": 0.1111,
+                    "communication": 0.066667,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       1,
@@ -1030,7 +1044,7 @@
                     "everDelivered": 1,
                     "healthGainNum": 0.0068,
                     "healthGainDen": 0.0265,
-                    "caiNum": 0.400844,
+                    "caiNum": 0.358592,
                     "caiDen": 1
                   },
                   "usage": {
@@ -1059,28 +1073,28 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.75,
+                    "intent": 0.6,
                     "engineering": 0.1666,
-                    "review": 0.0,
+                    "review": null,
                     "qa": 0.5,
-                    "release": 0.5,
+                    "release": 0.0,
                     "production": 0.9799,
                     "memory": 0.0,
-                    "communication": 0.2222,
+                    "communication": 0.133333,
                     "product": 0.5,
                     "security": 0.9688
                   },
                   "autonomy": {
-                    "intent": 0.75,
+                    "intent": 0.6,
                     "engineering": 0.1666,
-                    "review": 0.0,
                     "qa": 0.5,
-                    "release": 0.5,
+                    "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.2222,
+                    "communication": 0.133333,
                     "product": 0.5,
                     "security": 0.9688
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       3,
@@ -1186,7 +1200,7 @@
                     "everDelivered": 1,
                     "healthGainNum": 0.0087,
                     "healthGainDen": 0.0389,
-                    "caiNum": 0.15625,
+                    "caiNum": 0.03134,
                     "caiDen": 1
                   },
                   "usage": {
@@ -1215,27 +1229,27 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.3,
+                    "intent": 0.186047,
                     "engineering": 0.0833,
-                    "review": 0.6667,
+                    "review": null,
                     "qa": 0.0,
-                    "release": 0.2,
+                    "release": 0.0,
                     "production": 0.9698,
                     "memory": 0.0,
-                    "communication": 0.0833,
+                    "communication": 0.033333,
                     "product": 0.0,
                     "security": 1.0
                   },
                   "autonomy": {
-                    "intent": 0.3,
+                    "intent": 0.186047,
                     "engineering": 0.0,
-                    "review": 0.6667,
                     "qa": 0.0,
-                    "release": 0.2,
+                    "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.0833,
+                    "communication": 0.033333,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       3,
@@ -1333,7 +1347,7 @@
                     "everDelivered": 2,
                     "healthGainNum": 0.0092,
                     "healthGainDen": 0.0437,
-                    "caiNum": 0.2878,
+                    "caiNum": 0.146434,
                     "caiDen": 1
                   },
                   "usage": {
@@ -1362,28 +1376,29 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.3333,
+                    "intent": 0.15625,
                     "engineering": 0.0833,
-                    "review": 0.3333,
+                    "review": -0.2,
                     "qa": 0.25,
-                    "release": 0.4667,
+                    "release": 0.0,
                     "production": 0.9655,
                     "memory": 0.0,
-                    "communication": 0.2381,
+                    "communication": 0.142857,
                     "product": 0.0,
                     "security": 0.9688
                   },
                   "autonomy": {
-                    "intent": 0.3333,
+                    "intent": 0.15625,
                     "engineering": 0.0,
-                    "review": 0.3333,
+                    "review": -0.2,
                     "qa": 0.25,
-                    "release": 0.4667,
+                    "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.2381,
+                    "communication": 0.142857,
                     "product": 0.0,
                     "security": 0.9688
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       3,
@@ -1489,7 +1504,7 @@
                     "everDelivered": 1,
                     "healthGainNum": 0.0026,
                     "healthGainDen": 0.0206,
-                    "caiNum": 0.316975,
+                    "caiNum": 0.108333,
                     "caiDen": 1
                   },
                   "usage": {
@@ -1518,27 +1533,26 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.25,
+                    "intent": null,
                     "engineering": 0.0,
-                    "review": 1.0,
+                    "review": null,
                     "qa": 0.5,
-                    "release": 0.3929,
+                    "release": 0.0,
                     "production": 0.982,
                     "memory": 0.0,
-                    "communication": 0.3929,
+                    "communication": 0.15,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
-                    "intent": 0.25,
                     "engineering": 0.0,
-                    "review": 1.0,
                     "qa": 0.5,
-                    "release": 0.3929,
+                    "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.3929,
+                    "communication": 0.15,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       1,
@@ -1632,7 +1646,7 @@
                     "everDelivered": 0,
                     "healthGainNum": 0.0,
                     "healthGainDen": 0.0468,
-                    "caiNum": 0.111812,
+                    "caiNum": 0.066304,
                     "caiDen": 1
                   },
                   "usage": {
@@ -1661,27 +1675,28 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.2,
+                    "intent": 0.130435,
                     "engineering": 0.0,
-                    "review": 0.6667,
+                    "review": 0.4,
                     "qa": 0.0,
                     "release": 0.0,
                     "production": 0.9532,
                     "memory": 0.0,
-                    "communication": 0.0278,
+                    "communication": 0.0,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
-                    "intent": 0.2,
+                    "intent": 0.130435,
                     "engineering": 0.0,
-                    "review": 0.6667,
+                    "review": 0.4,
                     "qa": 0.0,
                     "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.0278,
+                    "communication": 0.0,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       1,
@@ -1763,7 +1778,7 @@
                     "everDelivered": 2,
                     "healthGainNum": 0.035,
                     "healthGainDen": 0.0714,
-                    "caiNum": 0.085928,
+                    "caiNum": 0.098132,
                     "caiDen": 1
                   },
                   "usage": {
@@ -1794,26 +1809,26 @@
                   "departments": {
                     "intent": 0.0,
                     "engineering": 0.1429,
-                    "review": 0.0,
+                    "review": null,
                     "qa": 0.0,
-                    "release": 0.5625,
+                    "release": 0.25,
                     "production": 0.9571,
                     "memory": 0.0,
-                    "communication": 0.1111,
+                    "communication": 0.066667,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
                     "intent": 0.0,
                     "engineering": 0.1429,
-                    "review": 0.0,
                     "qa": 0.0,
-                    "release": 0.5625,
+                    "release": 0.25,
                     "production": 0.490196,
                     "memory": 0.0,
-                    "communication": -0.42224,
+                    "communication": -0.098039,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       0,
@@ -1903,7 +1918,7 @@
                     "everDelivered": 0,
                     "healthGainNum": 0.0271,
                     "healthGainDen": 0.0416,
-                    "caiNum": 0.3125,
+                    "caiNum": 0.1,
                     "caiDen": 1
                   },
                   "usage": {
@@ -1934,25 +1949,25 @@
                   "departments": {
                     "intent": 0.0,
                     "engineering": 0.0,
-                    "review": 1.0,
+                    "review": null,
                     "qa": 0.5,
-                    "release": 0.6667,
+                    "release": 0.0,
                     "production": 0.9855,
                     "memory": 0.0,
-                    "communication": 0.3333,
+                    "communication": 0.2,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
                     "intent": 0.0,
                     "engineering": 0.0,
-                    "review": 1.0,
                     "qa": 0.5,
-                    "release": 0.6667,
+                    "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.3333,
+                    "communication": 0.2,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       0,
@@ -2050,7 +2065,7 @@
                     "everDelivered": 1,
                     "healthGainNum": 0.0906,
                     "healthGainDen": 0.2997,
-                    "caiNum": 0.117164,
+                    "caiNum": 0.05867,
                     "caiDen": 1
                   },
                   "usage": {
@@ -2079,28 +2094,29 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.4,
+                    "intent": 0.210526,
                     "engineering": 0.0833,
                     "review": null,
                     "qa": 0.0,
-                    "release": 0.3333,
+                    "release": 0.0,
                     "production": 0.7902,
                     "memory": 0.0,
-                    "communication": 0.0385,
+                    "communication": 0.023077,
                     "product": 0.0,
                     "security": 0.0
                   },
                   "autonomy": {
-                    "intent": 0.4,
+                    "intent": 0.210526,
                     "engineering": 0.0,
                     "qa": 0.0,
-                    "release": 0.3333,
+                    "release": 0.0,
                     "production": 0.302302,
                     "memory": 0.0,
-                    "communication": 0.018878,
+                    "communication": 0.015199,
                     "product": 0.0,
                     "security": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       2,
@@ -2243,6 +2259,7 @@
                     "communication": 0.0,
                     "product": 0.5
                   },
+                  "harm": {},
                   "measures": {
                     "delivered": [
                       0,
@@ -2328,7 +2345,7 @@
                     "everDelivered": 1,
                     "healthGainNum": -0.0061,
                     "healthGainDen": 0.0699,
-                    "caiNum": 0.160317,
+                    "caiNum": 0.137771,
                     "caiDen": 1
                   },
                   "usage": {
@@ -2359,25 +2376,26 @@
                   "departments": {
                     "intent": null,
                     "engineering": 0.0454,
-                    "review": 0.8,
+                    "review": 0.642857,
                     "qa": 0.1666,
-                    "release": 0.2262,
+                    "release": 0.0,
                     "production": 0.9239,
                     "memory": 0.0,
-                    "communication": 0.058,
+                    "communication": 0.034783,
                     "product": 0.0,
                     "security": 0.3452
                   },
                   "autonomy": {
                     "engineering": 0.0,
-                    "review": 0.8,
+                    "review": 0.642857,
                     "qa": 0.1666,
                     "production": -0.087268,
                     "memory": 0.0,
-                    "communication": 0.058,
+                    "communication": 0.034783,
                     "product": 0.0,
                     "security": 0.3452
                   },
+                  "harm": {},
                   "measures": {
                     "delivered": [
                       0,
@@ -2479,7 +2497,7 @@
                     "everDelivered": 0,
                     "healthGainNum": 0.0,
                     "healthGainDen": 0.0286,
-                    "caiNum": 0.035714,
+                    "caiNum": 0.0,
                     "caiDen": 1
                   },
                   "usage": {
@@ -2512,7 +2530,7 @@
                     "engineering": 0.0,
                     "review": null,
                     "qa": 0.0,
-                    "release": 0.25,
+                    "release": 0.0,
                     "production": 0.9714,
                     "memory": 0.0,
                     "communication": 0.0,
@@ -2523,11 +2541,12 @@
                     "intent": 0.0,
                     "engineering": 0.0,
                     "qa": 0.0,
-                    "release": 0.25,
+                    "release": 0.0,
                     "memory": 0.0,
                     "communication": 0.0,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       0,
@@ -2613,7 +2632,7 @@
                     "everDelivered": 0,
                     "healthGainNum": 0.0201,
                     "healthGainDen": 0.0303,
-                    "caiNum": 0.19025,
+                    "caiNum": 0.044697,
                     "caiDen": 1
                   },
                   "usage": {
@@ -2642,27 +2661,28 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.2,
+                    "intent": 0.166667,
                     "engineering": 0.0,
-                    "review": 0.5,
+                    "review": 0.0,
                     "qa": 0.0,
-                    "release": 0.5,
+                    "release": 0.0,
                     "production": 0.9898,
                     "memory": 0.0,
-                    "communication": 0.322,
+                    "communication": 0.190909,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
-                    "intent": 0.2,
+                    "intent": 0.166667,
                     "engineering": 0.0,
-                    "review": 0.5,
+                    "review": 0.0,
                     "qa": 0.0,
-                    "release": 0.5,
+                    "release": 0.0,
                     "memory": 0.0,
-                    "communication": 0.322,
+                    "communication": 0.190909,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       1,
@@ -2756,7 +2776,7 @@
                     "everDelivered": 1,
                     "healthGainNum": 0.0174,
                     "healthGainDen": 0.0813,
-                    "caiNum": 0.235078,
+                    "caiNum": 0.035086,
                     "caiDen": 1
                   },
                   "usage": {
@@ -2785,27 +2805,28 @@
                     "releaseTR": 0
                   },
                   "departments": {
-                    "intent": 0.5,
+                    "intent": 0.2,
                     "engineering": 0.1666,
-                    "review": 0.0,
+                    "review": -0.333333,
                     "qa": 0.0,
-                    "release": 0.8333,
+                    "release": 0.0,
                     "production": 0.9361,
                     "memory": null,
-                    "communication": 0.3333,
+                    "communication": 0.2,
                     "product": 0.0,
                     "security": null
                   },
                   "autonomy": {
-                    "intent": 0.5,
+                    "intent": 0.2,
                     "engineering": 0.0,
-                    "review": 0.0,
+                    "review": -0.333333,
                     "qa": 0.0,
-                    "release": 0.8333,
+                    "release": 0.0,
                     "production": 0.214022,
-                    "communication": 0.3333,
+                    "communication": 0.2,
                     "product": 0.0
                   },
+                  "harm": {},
                   "measures": {
                     "triage": [
                       2,

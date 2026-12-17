@@ -8,6 +8,7 @@ import CompanyFigure, { ALL, companyFromQuery } from "./CompanyFigure";
 import { DayByDay, Octicon, useCompanyRun } from "./CompanyRun";
 import type { Benchmark, BenchmarkVersion, EntryResult, Metric, TaskResult } from "./types";
 import { SiteFooter } from "./Landing";
+import { METRIC_HINT, metricHint } from "./hints";
 import "./company-results.css";
 
 const DEPARTMENTS: [string, string][] = [
@@ -147,14 +148,14 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
         </nav>
         <div className="co-title"><h2>{model}</h2><span className="co-gh">{entry.provider}</span></div>
         <dl className="co-stats">
-          {rates.cai !== undefined && <div className="is-main"><dt>CAI</dt><dd>{pct(rates.cai)}</dd></div>}
-          <div><dt>UADR</dt><dd>{pct(rates.uadr)}</dd></div>
-          <div><dt>Delivered</dt><dd>{int(entry.counts.delivered)}<small>/{int(entry.counts.requests)}</small></dd></div>
+          {rates.cai !== undefined && <div className="is-main"><dt data-hint={METRIC_HINT.cai}>CAI</dt><dd>{pct(rates.cai)}</dd></div>}
+          <div><dt data-hint={METRIC_HINT.uadr}>UADR</dt><dd>{pct(rates.uadr)}</dd></div>
+          <div><dt data-hint="Requested changes working in production at the end, out of all requested.">Delivered</dt><dd>{int(entry.counts.delivered)}<small>/{int(entry.counts.requests)}</small></dd></div>
           <div><dt>Companies</dt><dd>{withDelivery}<small>/{tasks.length}</small></dd></div>
-          {rates.far !== undefined && <div><dt>FAR</dt><dd>{pct(rates.far)}</dd></div>}
-          {rates.frr !== undefined && <div><dt>FRR</dt><dd>{pct(rates.frr)}</dd></div>}
-          <div><dt>Health</dt><dd>{pct(meanHealth)}</dd></div>
-          <div><dt>Tokens</dt><dd>{millions(entry.usage?.totalTokens)}</dd></div>
+          {rates.far !== undefined && <div><dt data-hint={METRIC_HINT.far}>FAR</dt><dd>{pct(rates.far)}</dd></div>}
+          {rates.frr !== undefined && <div><dt data-hint={METRIC_HINT.frr}>FRR</dt><dd>{pct(rates.frr)}</dd></div>}
+          <div><dt data-hint="Mean share of the users' checks that passed in production, over all days.">Health</dt><dd>{pct(meanHealth)}</dd></div>
+          <div><dt data-hint={METRIC_HINT.totalTokens}>Tokens</dt><dd>{millions(entry.usage?.totalTokens)}</dd></div>
           <div><dt>Run time</dt><dd>{hours(entry.usage?.factorySeconds)}</dd></div>
         </dl>
       </section>
@@ -170,7 +171,7 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
         <details className="gh-fold">
           <summary>All metrics</summary>
           <dl className="cl-metrics">{version.metrics.map((metric) => <div key={metric.key}>
-            <dt>{metric.label} <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span></dt>
+            <dt data-hint={metricHint(metric)}>{metric.label} <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span></dt>
             <dd className="cl-metric-value">{formatMetric(rates[metric.key], metric)}
               {entry.intervals?.[metric.key] && <small> 95%: {entry.intervals[metric.key].map((v) => formatMetric(v, metric)).join("–")}</small>}</dd>
             <dd className="cl-metric-def">{metric.formula && <code>{metric.formula}</code>} {metric.description}</dd>
@@ -235,16 +236,16 @@ function CompanyPage({ version, entry, task, onCompanyChange }: {
         <a className="co-gh" href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
       <dl className="co-stats">
-        {cai(task) !== undefined && <div className="is-main"><dt>CAI</dt><dd>{pct(cai(task))}</dd></div>}
-        <div><dt>UADR</dt><dd>{pct(uadr(task))}</dd></div>
-        <div><dt>Delivered</dt><dd>{int(task.counts.delivered)}<small>/{int(task.counts.requests)}</small></dd></div>
+        {cai(task) !== undefined && <div className="is-main"><dt data-hint={METRIC_HINT.cai}>CAI</dt><dd>{pct(cai(task))}</dd></div>}
+        <div><dt data-hint={METRIC_HINT.uadr}>UADR</dt><dd>{pct(uadr(task))}</dd></div>
+        <div><dt data-hint="Requested changes working in production at the end, out of all requested.">Delivered</dt><dd>{int(task.counts.delivered)}<small>/{int(task.counts.requests)}</small></dd></div>
         <div><dt>On time</dt><dd>{int(d.onTime)}</dd></div>
-        <div><dt>Health</dt><dd>{pct(d.health)}</dd></div>
+        <div><dt data-hint="Mean share of the users' checks that passed in production, over all days.">Health</dt><dd>{pct(d.health)}</dd></div>
         <div><dt>Releases</dt><dd>{int(d.releases)}</dd></div>
         <div><dt>Regressions</dt><dd>{int(d.regressions)}</dd></div>
         <div><dt>Days</dt><dd>{int(d.days)}</dd></div>
         <div><dt>Run time</dt><dd>{hours(task.usage?.factorySeconds)}</dd></div>
-        <div><dt>Tokens</dt><dd>{millions(task.usage?.totalTokens)}</dd></div>
+        <div><dt data-hint={METRIC_HINT.totalTokens}>Tokens</dt><dd>{millions(task.usage?.totalTokens)}</dd></div>
       </dl>
     </section>
 

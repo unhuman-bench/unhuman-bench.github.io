@@ -3,8 +3,10 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { initializeRefresh } from "./site-refresh";
+import { installHints } from "./hint-layer";
 
 initializeRefresh();
+installHints();
 
 const Companies = lazy(() => import("./Companies"));
 const params = new URLSearchParams(window.location.search);

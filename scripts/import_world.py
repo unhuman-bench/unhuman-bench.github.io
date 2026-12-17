@@ -21,15 +21,20 @@ and the extensions a continuously running factory needs:
   CFR, MTTR    DORA's change failure rate (deploys that made production worse) and mean days to restore
   Health gain  (health - idle) / (oracle - idle), from the release's quality gate (quality/gate.jsonl):
                0 = no better than doing nothing, 1 = as good as the scripted perfect engineer
-and one measure of the whole company, computed here (not by the benchmark harness) from the same gate:
+and the main metric, the whole company, computed here (not by the benchmark harness), see cai.py:
   CAI   Company Autonomy Index: every department the gate validated for a company is scored like Health
-        gain, (score - idle) / (perfect - idle), clipped to [-1, 1]; a company's CAI is the mean over its
-        departments, a model's the mean over its companies (each department and each company weigh the same)
+        gain, (score - idle) / (perfect - idle), clipped to [-1, 1]; intent, review, release and
+        communication are first recomputed strictly from the saved state, so that blind answers (kappa)
+        and words without work earn nothing; harm in departments the gate cannot rank is charged. A
+        company's CAI is the mean over its departments, a model's the mean over ALL the benchmark's
+        companies (one not finished counts 0), with a 95% bootstrap interval and the interquartile mean
 UADR also gets a 95% bootstrap interval over companies. Runs that record per-change data (the harness from
 2026-12-16 on: the oracle's verdict on every pull request, the engineer's tokens per step) add CGR, TWR and
 a severity-weighted FAR on the seeded faults; the site shows those columns only when some run has them.
 """
 import random
+
+import cai as autonomy
 import argparse, datetime, json, pathlib, tomllib
 
 SITE = pathlib.Path(__file__).resolve().parent.parent
@@ -73,13 +78,18 @@ METRICS += [
                     "does nothing, 100% is as good as the scripted perfect engineer."},
     # the main metric: the leaderboard ranks by it; every department keeps its own score (departments)
     {"key": "cai", "label": "CAI", "direction": "higher", "percent": True,
-     "formula": "mean over companies of mean over departments of (score − idle) / (perfect − idle)",
+     "formula": "mean over all companies of mean over departments of clip((score − idle) / (real team − idle)), harm charged",
      "description": "Company Autonomy Index, the main metric — how much of a whole company's work the agent does, across all ten "
                     "departments (intent, product, engineering, review, QA, security, release, production, memory, "
                     "communication). Each department is scored between two replays of the same company on the same "
                     "days: 0% is the company with nobody at work while the world goes on, 100% is what the "
                     "project's real team did (the changes its maintainers merged, the labels they gave, the "
                     "faulty changes they refused). Below 0% the company would have been better off with nobody. "
+                    "No shortcut earns anything: labels and review verdicts count only beyond a blind answer "
+                    "(Cohen's kappa), a release only if deployed with notes that list exactly what it contains, "
+                    "an announcement only if it names a shipped ticket and claims nothing false, a reply to a "
+                    "complaint only if the problem works. Harm is charged even where the gate cannot rank a "
+                    "department, and a company the model did not finish counts 0. "
                     "Departments and companies weigh the same. Each department also keeps its own score."},
 ]
 # measured by runs that record per-change data (the harness's oracle evaluation of every pull request and the
@@ -166,24 +176,6 @@ def deliveries(company_dir: pathlib.Path, run_dir: pathlib.Path) -> dict | None:
             end += all(x not in last for x in t["f2p"])
             ever += any(not set(t["f2p"]) & set(r["failing_tests"]) for r in days if r["day"] >= t["day"])
     return {"deliveredEnd": end, "everDelivered": ever}
-
-
-def company_autonomy(departments: dict, gate: dict | None) -> dict | None:
-    """CAI of one company: each department the gate validated ("ok": the perfect engineer does it fully and
-    clearly better than doing nothing) scored (score - idle) / (perfect - idle), clipped to [-1, 1], then
-    averaged. Returns the per-department values and their mean, or None when nothing can be scored."""
-    if not gate:
-        return None
-    oracle, idle = gate["oracle"].get("departments") or {}, gate["idle"].get("departments") or {}
-    scores = {}
-    for dep, status in (gate.get("departments") or {}).items():
-        score, o, i = departments.get(dep), oracle.get(dep), idle.get(dep)
-        if status != "ok" or score is None or o is None or i is None or o <= i:
-            continue
-        scores[dep] = round(max(-1.0, min(1.0, (score - i) / (o - i))), 6)
-    if not scores:
-        return None
-    return {"departments": scores, "value": round(sum(scores.values()) / len(scores), 6)}
 
 
 def bootstrap(tasks, n=2000, seed=0):
@@ -282,7 +274,10 @@ def main():
             if g and g["oracle"]["health"] > g["idle"]["health"]:
                 extra["healthGainNum"] = round(d["health"] - g["idle"]["health"], 6)
                 extra["healthGainDen"] = round(g["oracle"]["health"] - g["idle"]["health"], 6)
-            cai = company_autonomy(d.get("departments", {}), g)
+            # CAI (cai.py): the departments that words could game are recomputed strictly from the saved state
+            strict = autonomy.strict_counts(run_dir, companies_file.parent / company)
+            deps = dict(d.get("departments", {})) | (autonomy.strict_departments(strict) if strict else {})
+            cai = autonomy.company_cai(deps, g) if strict else None
             if cai:                            # summed over companies: caiNum / caiDen = the mean company CAI
                 extra["caiNum"], extra["caiDen"] = cai["value"], 1
             tasks.append({
@@ -297,8 +292,8 @@ def main():
                             "regressions": d.get("regressions"), "incidents": d.get("incidents"),
                             "badMerged": d.get("bad_merged"), "releases": d["n"].get("releases"),
                             "deploys": d["n"].get("deploys"), "calls": u.get("calls"), **dec},
-                "departments": d.get("departments", {}),
-                **({"autonomy": cai["departments"]} if cai else {}),
+                "departments": deps,
+                **({"autonomy": cai["departments"], "harm": cai["harm"]} if cai else {}),
                 "measures": measures(d),
                 "events": events(d, extra["reviewPrs"]),
             })
@@ -311,6 +306,8 @@ def main():
             "counts": {k: round(sum(t["counts"][k] for t in tasks), 6) for k in tasks[0]["counts"]
                        if all(k in t["counts"] for t in tasks)},
             "intervals": {"uadr": bootstrap(tasks)},
+            # CAI over all the benchmark's companies: one not finished counts 0 (nobody at work)
+            "cai": autonomy.summary([t["counts"]["caiNum"] for t in tasks if "caiNum" in t["counts"]], len(companies)),
             "usage": {"factorySeconds": round(sum(t["usage"]["factorySeconds"] for t in tasks), 3),
                       "totalTokens": sum(t["usage"]["totalTokens"] for t in tasks)},
             "taskRuns": len(tasks),
@@ -320,6 +317,9 @@ def main():
                      + (f" (missing: {', '.join(missing)})" if missing else ""),
         })
         c = results[-1]["counts"]
+        if "caiNum" in c:
+            c["caiDen"] = len(companies)
+            results[-1]["intervals"]["cai"] = [results[-1]["cai"]["low"], results[-1]["cai"]["high"]]
         print(f"{model}: {len(tasks)}/{len(companies)} companies, {c['delivered']}/{c['requests']} delivered, "
               f"decisions TA {c['ta']} FA {c['fa']} FR {c['fr']} TR {c['tr']}")
     if not results:
