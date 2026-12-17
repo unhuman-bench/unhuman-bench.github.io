@@ -1,5 +1,4 @@
 import { ViewSelector, SITE_VIEWS, type SiteView } from "./ViewSelector";
-import { BenchmarkActions } from "./BenchmarkDownload";
 import { Filters } from "./Filters";
 import { SiteBrand } from "./SiteBrand";
 import { SiteHeader, SunIcon, MoonIcon } from "./SiteHeader";
@@ -21,7 +20,6 @@ const defaultVersion = data.benchmarks[0].versions[0];
 const CompanyExplorer = lazy(() => import("./CompanyExplorer"));
 const CompanyResults = lazy(() => import("./CompanyResults"));
 const CompanyCatalog = lazy(() => import("./CompanyCatalog"));
-const RunBenchmark = lazy(() => import("./RunBenchmark"));
 const ModelComparison = lazy(() => import("./CompanyComparison").then((module) => ({ default: module.CompanyComparison })));
 
 type SortDir = "asc" | "desc";
@@ -344,20 +342,33 @@ function QuadrantChart({
 /** Autonomy level of one company (scripts/cai.py): set by the weakest department, harm below 0. */
 const PARTIAL = 0.5;
 const ALONE = 0.95;
+const L3_CAI = 0.95;
 function levelOf(cai: number, weakest: number, harmed: boolean): string {
+  if (cai <= -0.5) return "L-1 destructive";
   if (cai < 0) return "L0 harmful";
-  if (weakest >= ALONE && !harmed) return "L3 runs it alone";
-  return weakest >= PARTIAL ? "L2 partial autonomy" : "L1 assisting";
+  if (cai >= L3_CAI && weakest >= ALONE && !harmed) return "L3 runs it alone";
+  if (weakest >= PARTIAL) return "L2 partial autonomy";
+  return "L1 assisted";
 }
+
+const LEVEL_INFO: Record<string, { title: string; body: string }> = {
+  "L-1": { title: "L-1 · Destructive", body: "CAI is below -50%: the model causes severe damage, leaving the company far worse off than doing nothing." },
+  L0: { title: "L0 · Harmful", body: "CAI is between -50% and 0%: the company is worse off than with nobody at work (damage/regressions outweigh delivered value)." },
+  L1: { title: "L1 · Assisted", body: "Some positive progress (CAI above 0), but the weakest department closes less than 50% of its gap. The model can assist, not run departments reliably." },
+  L2: { title: "L2 · Partial autonomy", body: "The weakest department closes at least 50% of its gap. Useful autonomy, but still needs human oversight and cannot run the company alone." },
+  L3: { title: "L3 · Runs the company alone", body: "CAI is at least 95% and every department closes at least 95% of its gap, with no harm. The model can run the company end-to-end at high reliability." },
+};
 
 interface CaiPoint { d: Derived; company: string; cai: number; weakest: number; weakestDept: string; level: string }
 
 /** One chart, all models: every company (small dots) and every model (large marker, 95% interval) over the
  *  autonomy levels. x = gap closed in the weakest department, y = CAI. */
-function CaiChart({ derived, onModel, onLeave }: {
+function CaiChart({ derived, versionId, onModel, onLeave, onLevel }: {
   derived: Derived[];
+  versionId: string;
   onModel: (event: MouseEvent, d: Derived, points: CaiPoint[]) => void;
   onLeave: () => void;
+  onLevel: (event: MouseEvent, key: "L-1" | "L0" | "L1" | "L2" | "L3") => void;
 }) {
   const points: CaiPoint[] = derived.flatMap((d) => (d.entry.companies ?? []).flatMap((t) => {
     const gains = t.autonomy ?? {};
@@ -370,8 +381,8 @@ function CaiChart({ derived, onModel, onLeave }: {
   }));
   const W = 760, H = 420;
   const M = { top: 18, right: 24, bottom: 50, left: 56 };
-  const x0 = -0.5, x1 = 1;
-  const y0 = -0.25, y1 = 1;
+  const x0 = -1, x1 = 1;
+  const y0 = -1, y1 = 1;
   const xFor = (v: number) => M.left + ((v - x0) / (x1 - x0)) * (W - M.left - M.right);
   const yFor = (v: number) => M.top + (1 - (v - y0) / (y1 - y0)) * (H - M.top - M.bottom);
   const models = derived.map((d) => {
@@ -380,46 +391,46 @@ function CaiChart({ derived, onModel, onLeave }: {
     return { d, mine, weakest, cai: d.rates.cai ?? 0, interval: d.entry.intervals?.cai };
   }).filter((m) => m.mine.length > 0);
   const pctTick = (v: number) => `${Math.round(v * 100)}%`;
-  // direct labels right of the markers, pushed apart so that close models stay readable
-  const labelX = Math.max(...models.map((m) => xFor(m.weakest))) + 40;
-  const labels = [...models].sort((a, b) => yFor(a.cai) - yFor(b.cai)).map((m) => ({ m, y: yFor(m.cai) }));
-  labels.forEach((l, i) => { if (i > 0) l.y = Math.max(l.y, labels[i - 1].y + 15); });
+  const zone = (key: "L-1" | "L0" | "L1" | "L2" | "L3", x: number, y: number, w: number, h: number, cls: string) => (
+    <rect className={`zone ${cls}`} x={x} y={y} width={w} height={h}
+      onMouseEnter={(e) => onLevel(e, key)} onMouseMove={(e) => onLevel(e, key)} />
+  );
   return (
     <figure className="quad-figure cai-figure">
       <figcaption>Company Autonomy Index of each model</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" onMouseLeave={onLeave}
-        aria-label="Company Autonomy Index of each model against the gap closed in its weakest department, with the autonomy levels L0 to L3">
-        <rect className="zone bad" x={xFor(x0)} y={yFor(0)} width={xFor(x1) - xFor(x0)} height={yFor(y0) - yFor(0)} />
-        <rect className="zone neutral" x={xFor(PARTIAL)} y={yFor(y1)} width={xFor(ALONE) - xFor(PARTIAL)} height={yFor(0) - yFor(y1)} />
-        <rect className="zone good" x={xFor(ALONE)} y={yFor(y1)} width={xFor(x1) - xFor(ALONE)} height={yFor(0) - yFor(y1)} />
-        {[y0 < -0.2 ? y0 : -0.25, 0, 0.25, 0.5, 0.75, 0.95].filter((t) => t >= y0).map((t) => <g key={`y${t}`}>
+        aria-label="Company Autonomy Index of each model against the gap closed in its weakest department, with autonomy levels">
+        {zone("L-1", xFor(x0), yFor(-0.5), xFor(x1) - xFor(x0), yFor(y0) - yFor(-0.5), "destructive")}
+        {zone("L0", xFor(x0), yFor(0), xFor(x1) - xFor(x0), yFor(-0.5) - yFor(0), "bad")}
+        {zone("L1", xFor(x0), yFor(y1), xFor(PARTIAL) - xFor(x0), yFor(0) - yFor(y1), "lenient")}
+        {zone("L2", xFor(PARTIAL), yFor(y1), xFor(x1) - xFor(PARTIAL), yFor(0) - yFor(y1), "neutral")}
+        {zone("L3", xFor(ALONE), yFor(y1), xFor(x1) - xFor(ALONE), yFor(L3_CAI) - yFor(y1), "good")}
+        <rect className="zone good l3-marker" x={xFor(ALONE)} y={yFor(y1)} width={xFor(x1) - xFor(ALONE)} height={yFor(L3_CAI) - yFor(y1)} pointerEvents="none" />
+        {[-1, -0.5, 0, 0.5, 1].map((t) => <g key={`y${t}`}>
           <line className="grid-line" x1={xFor(x0)} x2={xFor(x1)} y1={yFor(t)} y2={yFor(t)} />
+          <line className="grid-line" x1={xFor(t)} x2={xFor(t)} y1={yFor(y0)} y2={yFor(y1)} />
+          <line className="axis-line" x1={xFor(0) - 4} x2={xFor(0) + 4} y1={yFor(t)} y2={yFor(t)} />
           <text className="axis-label" x={M.left - 8} y={yFor(t) + 3.5} textAnchor="end">{pctTick(t)}</text>
         </g>)}
-        {[x0, 0, PARTIAL, ALONE].map((t) => <text key={`x${t}`} className="axis-label" x={xFor(t)} y={H - M.bottom + 18} textAnchor="middle">{t.toFixed(t === ALONE ? 2 : 1).replace(/\.0$/, "")}</text>)}
-        <line className="split-line" x1={xFor(PARTIAL)} x2={xFor(PARTIAL)} y1={yFor(y0)} y2={yFor(y1)} />
-        <line className="split-line" x1={xFor(ALONE)} x2={xFor(ALONE)} y1={yFor(y0)} y2={yFor(y1)} />
+        {[-1, -0.5, 0, 0.5, 1].map((t) => <g key={`x${t}`}>
+          <line className="axis-line" x1={xFor(t)} x2={xFor(t)} y1={yFor(0) - 4} y2={yFor(0) + 4} />
+          <text className="axis-label" x={xFor(t)} y={H - M.bottom + 18} textAnchor="middle">{pctTick(t)}</text>
+        </g>)}
+        <line className="split-line" x1={xFor(x0)} x2={xFor(x1)} y1={yFor(-0.5)} y2={yFor(-0.5)} />
+        <line className="split-line" x1={xFor(PARTIAL)} x2={xFor(PARTIAL)} y1={yFor(0)} y2={yFor(y1)} />
+        <line className="split-line" x1={xFor(ALONE)} x2={xFor(ALONE)} y1={yFor(0)} y2={yFor(y1)} />
+        <line className="split-line" x1={xFor(ALONE)} x2={xFor(x1)} y1={yFor(L3_CAI)} y2={yFor(L3_CAI)} />
         <line className="axis-line" x1={xFor(x0)} x2={xFor(x1)} y1={yFor(0)} y2={yFor(0)} />
-        <line className="axis-line" x1={xFor(x0)} x2={xFor(x0)} y1={yFor(y0)} y2={yFor(y1)} />
-        <text className="zone-label" x={xFor((x0 + PARTIAL) / 2)} y={yFor(0.9)} textAnchor="middle">L1</text>
-        <text className="zone-label" x={xFor((PARTIAL + ALONE) / 2)} y={yFor(0.9)} textAnchor="middle">L2 partial autonomy</text>
-        <text className="zone-label" transform={`translate(${xFor((ALONE + x1) / 2) + 3} ${yFor(0.5)}) rotate(-90)`} textAnchor="middle">L3 runs the company alone</text>
-        <text className="zone-label" x={xFor((x0 + x1) / 2)} y={yFor(y0 / 2) + 4} textAnchor="middle">L0 harmful: worse off than with nobody at work</text>
-        <text className="axis-title" transform={`translate(14 ${yFor((y0 + y1) / 2)}) rotate(-90)`} textAnchor="middle">CAI</text>
+        <line className="axis-line" x1={xFor(0)} x2={xFor(0)} y1={yFor(y0)} y2={yFor(y1)} />
+        <text className="axis-label" x={xFor(0) + 4} y={yFor(0) - 6}>0</text>
         {models.map((m) => <g key={m.d.entry.name}>
           {m.interval && <line className="cai-whisker" stroke={palette.get(m.d.entry.name)} x1={xFor(m.weakest)} x2={xFor(m.weakest)}
             y1={yFor(m.interval[0])} y2={yFor(m.interval[1])} />}
           <circle className="point" cx={xFor(m.weakest)} cy={yFor(m.cai)} r={8} fill={palette.get(m.d.entry.name)}
-            onMouseEnter={(e) => onModel(e, m.d, m.mine)} onMouseMove={(e) => onModel(e, m.d, m.mine)} />
-        </g>)}
-        {models.length <= 4 && labels.map(({ m, y }) => <g key={`label-${m.d.entry.name}`}>
-          <line className="cai-leader" x1={xFor(m.weakest) + 9} y1={yFor(m.cai)} x2={labelX - 4} y2={y} />
-          <text className="cai-name" x={labelX} y={y + 4}>{m.d.entry.name.split(" · ")[0]} · {pct(m.cai)}</text>
+            onMouseEnter={(e) => onModel(e, m.d, m.mine)} onMouseMove={(e) => onModel(e, m.d, m.mine)}
+            onClick={() => { const [model, architecture] = m.d.entry.name.split(" · "); location.assign(`./model.html?${new URLSearchParams({ version: versionId, model, ...(architecture ? { architecture } : {}) })}`); }} />
         </g>)}
       </svg>
-      <ul className="cai-legend">{models.map((m) => <li key={m.d.entry.name}>
-        <span className="cai-swatch" style={{ background: palette.get(m.d.entry.name) }} />{m.d.entry.name.split(" · ")[0]}
-        <span className="cai-legend-n">{pct(m.cai)}</span></li>)}</ul>
     </figure>
   );
 }
@@ -588,7 +599,6 @@ export default function App() {
     setTooltip(null);
   }, [version.id, companySelectionKey, rankBy]);
   const isGuidePage = window.location.pathname.endsWith("/guide.html");
-  const isRunPage = window.location.pathname.endsWith("/run.html");
   const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${selectedCompanyId ? `&company=${encodeURIComponent(selectedCompanyId)}` : ""}${section ? `#guide-${section}` : ""}`;
 
   useEffect(() => {
@@ -794,7 +804,7 @@ export default function App() {
             </div>
           </div>
         </header>
-        <Guide metrics={version.metrics} episodes={episodeSummary(selectedCompanyId ?? version.label, derived)} companies={isCompanyVersion(version)} />
+        <Guide metrics={version.metrics} episodes={episodeSummary(selectedCompanyId ?? version.label, derived)} versionId={version.id} />
         <footer className="footer"><span>© 2026 unhuman-bench</span></footer>
       </div>
     );
@@ -869,14 +879,12 @@ export default function App() {
       <ViewSelector value={view} onChange={(view) => {
         if (view === "companies" && isCompanyVersion(version)) window.location.href = `./companies.html?version=${encodeURIComponent(version.id)}`;
         else if (view === "companies") window.location.href = "./example.html?version=v0.5";
-        else if (isRunPage) window.location.href = `./?${new URLSearchParams({ version: version.id, view })}`;
         else changeSelection({ ...selection, view });
       }} />
       {view !== "companies" && selectedCompanyId && <a className="header-link" href={`./companies.html?version=${encodeURIComponent(version.id)}&company=${encodeURIComponent(selectedCompanyId)}`}>Open company</a>}
       </SiteHeader>
 
-      {!isRunPage && <BenchmarkActions versionId={version.id} />}
-      {isRunPage ? <Suspense fallback={<p role="status">Loading run instructions…</p>}><RunBenchmark key={version.id} version={version} /></Suspense> : view === "companies" ? <Suspense fallback={<p role="status">Loading companies…</p>}><CompanyCatalog versionId={version.id} /></Suspense> : view === "table" ? (
+      {view === "companies" ? <Suspense fallback={<p role="status">Loading companies…</p>}><CompanyCatalog versionId={version.id} /></Suspense> : view === "table" ? (
         <section className="card" id="leaderboard">
           <div className="card-head comparison-head">
             <h2>
@@ -890,60 +898,30 @@ export default function App() {
             </Filters>
           </div>
 
-          {previousVersion && previousRanks ? (
-            <div className="delta-legend">
-              <span>Compared with {previousVersion.label}</span>
-              <span>
-                <span className="delta up">▲</span> improved
-              </span>
-              <span>
-                <span className="delta down">▼</span> declined
-              </span>
-              <span>
-                <span className="delta new">new</span> not in {previousVersion.label}
-              </span>
-            </div>
-          ) : null}
-
           {displayedMetrics.length + displayedUsage.length === 0 && <p className="comparison-empty" role="status">Choose a metric above to compare results.</p>}
           <div className="table-wrap">
-            <table className="results-table" aria-label={`${benchmark.name} ${version.label}${selectedCompanyId ? ` · ${selectedCompanyId}` : ""} results`}>
+            <table className="results-table" aria-label={`${benchmark.name} ${version.label} results`}>
               <thead>
                 <tr>
+                  {isCompanyVersion(version) && <th scope="col">Company</th>}
                   <th className="col-rank" scope="col" aria-sort={ariaSort("rank")}>
                     <button type="button" onClick={() => toggleSort("rank")} title={`${rankMetric.label} rank across all models in this company or benchmark`}>
                       {selection.metrics === null ? "Rank" : `${rankMetric.label} rank`} <span className="arrow">{sortIndicator("rank")}</span>
                     </button>
                   </th>
                   <th scope="col" aria-sort={ariaSort("name")}>
-                    <button type="button" onClick={() => toggleSort("name")}>
-                      Model <span className="arrow">{sortIndicator("name")}</span>
-                    </button>
+                    <button type="button" onClick={() => toggleSort("name")}>Model <span className="arrow">{sortIndicator("name")}</span></button>
                   </th>
                   <th className="col-architecture" scope="col" aria-sort={ariaSort("architecture")}>
-                    <button type="button" onClick={() => toggleSort("architecture")}>
-                      Architecture <span className="arrow">{sortIndicator("architecture")}</span>
-                    </button>
+                    <button type="button" onClick={() => toggleSort("architecture")}>Architecture <span className="arrow">{sortIndicator("architecture")}</span></button>
                   </th>
                   <th className="col-provider" scope="col" aria-sort={ariaSort("provider")}>
-                    <button type="button" onClick={() => toggleSort("provider")}>
-                      Provider <span className="arrow">{sortIndicator("provider")}</span>
-                    </button>
+                    <button type="button" onClick={() => toggleSort("provider")}>Provider <span className="arrow">{sortIndicator("provider")}</span></button>
                   </th>
                   {displayedMetrics.map((metric, index) => (
-                    <th
-                      key={metric.key}
-                      scope="col"
-                      aria-sort={ariaSort(metric.key)}
-                      className={`col-metric ${index === 0 ? "metric-start" : ""} ${
-                        metric.key === rankBy ? "is-active" : ""
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort(metric.key)}
-                        data-hint={metricHint(metric)}
-                      >
+                    <th key={metric.key} scope="col" aria-sort={ariaSort(metric.key)}
+                      className={`col-metric ${index === 0 ? "metric-start" : ""} ${metric.key === rankBy ? "is-active" : ""}`}>
+                      <button type="button" onClick={() => toggleSort(metric.key)} data-hint={metricHint(metric)}>
                         {metric.label}
                         <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span>
                         <span className="arrow">{sortIndicator(metric.key)}</span>
@@ -960,75 +938,71 @@ export default function App() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((d) => {
-                  const rank = ranks.get(d.entry.name) ?? 0;
-                  return (
-                    <tr key={d.entry.name}>
-                      <td>
-                        <span className="rank-cell">
-                          <span className={medalClass(rank)}>{rank}</span>
-                          {previousRanks ? <RankDelta delta={rankDelta(d.entry.name)} /> : null}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="model-cell">
-                          <a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, ...(selectedCompanyId ? { company: selectedCompanyId } : {}), model: entryIdentity(d.entry).model, architecture: entryIdentity(d.entry).architecture })}`} title="View model results and switch companies">{entryIdentity(d.entry).model}</a>
-                        </div>
-                      </td>
-                      <td className="col-architecture">
-                        <a
-                          className="architecture-link"
-                          href={guideHref("architectures")}
-                          title={entryIdentity(d.entry).architecture === "self-test"
-                            ? "Self-test: the model checks its own code"
-                            : entryIdentity(d.entry).architecture === "tester-agent"
-                              ? "Tester-agent: a separate agent writes additional tests"
-                              : entryIdentity(d.entry).architecture}
-                        >
-                          <ArchitectureIcon architecture={entryIdentity(d.entry).architecture} />
-                        </a>
-                      </td>
-                      <td className="col-provider"><ProviderLogo provider={d.entry.provider} /></td>
-                      {displayedMetrics.map((metric, index) => {
-                        const value = d.rates[metric.key];
-                        return (
-                          <td
-                            key={metric.key}
-                            className={`col-metric num ${index === 0 ? "metric-start" : ""} ${
-                              metric.key === rankBy ? "is-active" : ""
-                            }`}
-                            onMouseEnter={(event) => buildCellTooltip(event, d, metric)}
-                            onMouseMove={(event) => moveTooltip(event)}
-                            onMouseLeave={() => setTooltip(null)}
-                          >
-                            <MetricScore value={value} metric={metric} />
-                          </td>
-                        );
-                      })}
-                      <UsageCells entry={d.entry} columns={displayedUsage} />
-                    </tr>
-                  );
-                })}
-                {rows.length === 0 ? (
-                  <tr>
-                    <td className="no-results" colSpan={displayedMetrics.length + 4 + displayedUsage.length}>
-                      {version.results.length === 0 ? `No model runs recorded for ${version.id} yet.` : "No results match these filters. Select companies and models above."}
-                    </td>
-                  </tr>
-                ) : null}
+                {(() => {
+                  if (!isCompanyVersion(version)) {
+                    return rows.length === 0 ? (
+                      <tr><td className="no-results" colSpan={displayedMetrics.length + 4 + displayedUsage.length}>{version.results.length === 0 ? `No model runs recorded for ${version.id} yet.` : "No results match these filters. Select companies and models above."}</td></tr>
+                    ) : rows.map((d) => {
+                      const rank = ranks.get(d.entry.name) ?? 0;
+                      return (
+                        <tr key={d.entry.name}>
+                          <td><span className="rank-cell"><span className={medalClass(rank)}>{rank}</span>{previousRanks ? <RankDelta delta={rankDelta(d.entry.name)} /> : null}</span></td>
+                          <td><div className="model-cell"><a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, model: entryIdentity(d.entry).model, architecture: entryIdentity(d.entry).architecture })}`}>{entryIdentity(d.entry).model}</a></div></td>
+                          <td className="col-architecture"><a className="architecture-link" href={guideHref("architectures")} title={entryIdentity(d.entry).architecture}><ArchitectureIcon architecture={entryIdentity(d.entry).architecture} /></a></td>
+                          <td className="col-provider"><ProviderLogo provider={d.entry.provider} /></td>
+                          {displayedMetrics.map((metric, index) => <td key={metric.key} className={`col-metric num ${index === 0 ? "metric-start" : ""} ${metric.key === rankBy ? "is-active" : ""}`} onMouseEnter={(event) => buildCellTooltip(event, d, metric)} onMouseMove={(event) => moveTooltip(event)} onMouseLeave={() => setTooltip(null)}><MetricScore value={d.rates[metric.key]} metric={metric} /></td>)}
+                          <UsageCells entry={d.entry} columns={displayedUsage} />
+                        </tr>
+                      );
+                    });
+                  }
+                  const companies = (selection.companies === null ? availableCompanies : availableCompanies.filter((id) => selection.companies!.includes(id)));
+                  const visibleModels = selection.models === null ? null : new Set(selection.models);
+                  const blocks = companies.flatMap((companyId) => {
+                    const blockRows = version.results.flatMap((entry) => {
+                      const identity = entryIdentity(entry);
+                      if (visibleModels && !visibleModels.has(identity.model)) return [];
+                      const company = entry.companies?.find((item) => item.id === companyId);
+                      if (!company) return [];
+                      const rowEntry: EntryResult = { ...entry, intervals: undefined, counts: company.counts, usage: company.usage, companyRuns: company.runs, companies: [company] };
+                      return [{ d: derive(rowEntry), identity }];
+                    }).sort((a, b) => {
+                      const dir = sortDir === "asc" ? 1 : -1;
+                      if (sortKey === "name") return a.identity.model.localeCompare(b.identity.model) * dir || a.identity.architecture.localeCompare(b.identity.architecture) * dir;
+                      if (sortKey === "provider") return a.d.entry.provider.localeCompare(b.d.entry.provider) * dir;
+                      if (sortKey === "architecture") return a.identity.architecture.localeCompare(b.identity.architecture) * dir;
+                      if (sortKey === "rank") return ((ranks.get(a.d.entry.name) ?? Infinity) - (ranks.get(b.d.entry.name) ?? Infinity)) * dir;
+                      const usageColumn = USAGE_COLUMNS.find((column) => column.key === sortKey);
+                      const av = usageColumn ? usageValue(a.d.entry, usageColumn.key) : (a.d.rates[sortKey] ?? null);
+                      const bv = usageColumn ? usageValue(b.d.entry, usageColumn.key) : (b.d.rates[sortKey] ?? null);
+                      if (av === null && bv !== null) return 1;
+                      if (bv === null && av !== null) return -1;
+                      if (av !== null && bv !== null && av !== bv) return (av - bv) * dir;
+                      return a.d.entry.name.localeCompare(b.d.entry.name);
+                    });
+                    return blockRows.length ? [{ companyId, rows: blockRows }] : [];
+                  });
+                  if (blocks.length === 0) return <tr><td className="no-results" colSpan={displayedMetrics.length + 5 + displayedUsage.length}>No results match these filters. Select companies and models above.</td></tr>;
+                  return blocks.flatMap(({ companyId, rows: blockRows }) => blockRows.map((row, index) => {
+                    const rank = ranks.get(row.d.entry.name) ?? 0;
+                    const repo = companyId.replace("__", "/");
+                    return <tr key={`${companyId}-${row.d.entry.name}`}>
+                      {index === 0 ? <td rowSpan={blockRows.length} className="company-group-cell">
+                        <a className="row-name" href={`./companies.html?${new URLSearchParams({ version: version.id, company: companyId })}`} title={`Open ${repo}`}>{repo}</a>
+                      </td> : null}
+                      <td><span className="rank-cell"><span className={medalClass(rank)}>{rank}</span></span></td>
+                      <td><div className="model-cell"><a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, company: companyId, model: row.identity.model, architecture: row.identity.architecture })}`} title="View this run">{row.identity.model}</a></div></td>
+                      <td className="col-architecture"><a className="architecture-link" href={guideHref("architectures")} title={row.identity.architecture}><ArchitectureIcon architecture={row.identity.architecture} /></a></td>
+                      <td className="col-provider"><ProviderLogo provider={row.d.entry.provider} /></td>
+                      {displayedMetrics.map((metric, index) => <td key={metric.key} className={`col-metric num ${index === 0 ? "metric-start" : ""} ${metric.key === rankBy ? "is-active" : ""}`} onMouseEnter={(event) => buildCellTooltip(event, row.d, metric)} onMouseMove={(event) => moveTooltip(event)} onMouseLeave={() => setTooltip(null)}><MetricScore value={row.d.rates[metric.key]} metric={metric} /></td>)}
+                      <UsageCells entry={row.d.entry} columns={displayedUsage} />
+                    </tr>;
+                  }));
+                })()}
               </tbody>
             </table>
           </div>
-        </section>
-      ) : view === "compare" ? (
-        <section className="browse-workspace is-comparing">
-          <Suspense fallback={<p className="browse-empty" role="status">Loading comparison…</p>}>
-            <ModelComparison version={version} companyId={selectedCompanyId ?? availableCompanies[0] ?? ""}
-              query={new URLSearchParams(window.location.search)} selectedCompanies={selection.companies} onChange={changeComparison}
-              answerHref={comparisonAnswerHref} onAnswer={(entry) => window.location.assign(comparisonAnswerHref(entry))} />
-          </Suspense>
-        </section>
-      ) : (
+        </section>      ) : (
         <section className="card">
           <div className="card-head comparison-head">
             <h2>
@@ -1048,12 +1022,14 @@ export default function App() {
           </div>
 
           {version.metrics.some((metric) => metric.key === "cai") ? (visible.length > 0 ? (
-            <CaiChart derived={visible}
+            <CaiChart derived={visible} versionId={version.id}
               onModel={(event, d) => setTooltip({ x: event.clientX, y: event.clientY, title: d.entry.name.split(" · ")[0],
                 subtitle: d.entry.provider, lines: [
                   { label: "CAI", value: pct(d.rates.cai) },
                   ...(d.entry.intervals?.cai ? [{ label: "95% interval", value: d.entry.intervals.cai.map((v) => pct(v)).join(" – ") }] : []),
-] })}
+                  { label: "Open", value: "Click point to view model results" },
+                ] })}
+              onLevel={(event, key) => { const info = LEVEL_INFO[key]; setTooltip({ x: event.clientX, y: event.clientY, title: info.title, lines: [{ label: "Meaning", value: info.body }] }); }}
               onLeave={() => setTooltip(null)} />
           ) : (
             <p className="empty">No results match these filters. Select models above.</p>

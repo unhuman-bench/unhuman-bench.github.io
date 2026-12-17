@@ -544,19 +544,30 @@ body {
 }
 
 .zone.good {
-  fill: rgba(52, 199, 123, 0.13);
+  fill: rgba(22, 163, 74, 0.18);
 }
 
 .zone.neutral {
-  fill: rgba(130, 150, 180, 0.11);
+  fill: rgba(134, 239, 172, 0.16);
 }
 
 .zone.lenient {
-  fill: rgba(251, 146, 60, 0.13);
+  fill: rgba(59, 130, 246, 0.13);
 }
 
 .zone.bad {
-  fill: rgba(239, 68, 68, 0.13);
+  fill: rgba(248, 113, 113, 0.16);
+}
+
+.zone.destructive {
+  fill: rgba(220, 38, 38, 0.2);
+}
+
+.l3-marker {
+  fill: none;
+  stroke: rgba(22, 163, 74, 0.9);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
 }
 
 .zone-label {
@@ -564,7 +575,8 @@ body {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  pointer-events: none;
+  pointer-events: all;
+  cursor: help;
 }
 
 .grid-line {

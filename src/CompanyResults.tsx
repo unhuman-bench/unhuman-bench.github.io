@@ -1,21 +1,17 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SiteBrand } from "./SiteBrand";
 import { RefreshButton } from "./RefreshButton";
 import { GuideLink } from "./Guide";
 import { ViewSelector } from "./ViewSelector";
-import { derive, formatMetric } from "./result-display";
+import { Filters } from "./Filters";
+import { ComparisonPicker } from "./ComparisonPicker";
+import { derive, formatUsage, usageValue, MetricScore, USAGE_COLUMNS } from "./result-display";
 import CompanyFigure, { ALL, companyFromQuery } from "./CompanyFigure";
 import { DayByDay, Octicon, useCompanyRun } from "./CompanyRun";
-import type { Benchmark, BenchmarkVersion, EntryResult, Metric, CompanyResult } from "./types";
+import type { Benchmark, BenchmarkVersion, EntryResult, CompanyResult, Metric } from "./types";
 import { SiteFooter } from "./Landing";
 import { METRIC_HINT, metricHint } from "./hints";
 import "./company-results.css";
-
-const DEPARTMENTS: [string, string][] = [
-  ["production", "Production"], ["security", "Security"], ["review", "Review"], ["release", "Release"],
-  ["intent", "Intent"], ["communication", "Communication"], ["qa", "QA"], ["engineering", "Engineering"],
-  ["product", "Product"], ["memory", "Memory"],
-];
 
 function pct(value: number | null | undefined): string {
   return typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : "—";
@@ -42,52 +38,123 @@ function cai(row: CompanyResult): number | undefined {
   return row.counts.caiDen ? (row.counts.caiNum ?? 0) / row.counts.caiDen : undefined;
 }
 
+const COMPANY_DEFAULT_METRICS = ["cai", "uadr", "far", "healthGain", "totalTokens"];
+
 function modelOf(entry: EntryResult): string {
   return entry.name.split(" · ")[0];
 }
 
-function Bar({ value }: { value: number | null | undefined }) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return <>—</>;
-  return <div className="metric-score">
-    <span>{pct(value)}</span>
-    <div className="metric-track" aria-hidden="true">
-      <div className="metric-fill" style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+function companyRates(row: CompanyResult): Record<string, number> {
+  return derive({ name: row.id, provider: "", counts: row.counts, usage: row.usage, companyRuns: row.runs, companies: [row] }).rates;
+}
+
+function companyUsageValue(row: CompanyResult, key: (typeof USAGE_COLUMNS)[number]["key"]): number | null {
+  return usageValue({ name: row.id, provider: "", counts: row.counts, usage: row.usage, companyRuns: row.runs, companies: [row] }, key);
+}
+
+type CompanySort = "name" | string;
+function companyValue(row: CompanyResult, key: CompanySort, metrics: Metric[]): number | string | null {
+  if (key === "name") return row.id;
+  const usage = USAGE_COLUMNS.find((column) => column.key === key);
+  if (usage) return companyUsageValue(row, usage.key);
+  return metrics.find((metric) => metric.key === key) ? companyRates(row)[key] ?? null : null;
+}
+
+function CompanyTable({ version, rows, model }: { version: BenchmarkVersion; rows: CompanyResult[]; model: string }) {
+  const options = useMemo(() => [
+    ...version.metrics.map((metric) => ({ id: metric.key, label: metric.label, description: metric.description })),
+    ...USAGE_COLUMNS.map((column) => ({ id: column.key, label: column.label, description: column.description })),
+  ], [version]);
+  const defaultSelected = useMemo(() => {
+    const have = new Set(options.map((option) => option.id));
+    const picked = COMPANY_DEFAULT_METRICS.filter((key) => have.has(key));
+    return picked.length ? picked : options.map((option) => option.id);
+  }, [options]);
+  const [selected, setSelected] = useState<string[] | null>(defaultSelected);
+  const [sortKey, setSortKey] = useState<CompanySort>(defaultSelected.includes("cai") ? "cai" : defaultSelected[0] ?? "name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  const selectedKeys = selected ?? options.map((option) => option.id);
+  const metrics = version.metrics.filter((metric) => selectedKeys.includes(metric.key));
+  const usage = USAGE_COLUMNS.filter((column) => selectedKeys.includes(column.key));
+  const activeSort = [ "name", ...metrics.map((metric) => metric.key), ...usage.map((column) => column.key)].includes(sortKey) ? sortKey : "name";
+
+  const sorted = useMemo(() => {
+    const dir = sortDir === "asc" ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const av = companyValue(a, activeSort, version.metrics);
+      const bv = companyValue(b, activeSort, version.metrics);
+      if (typeof av === "string" || typeof bv === "string") return String(av ?? "").localeCompare(String(bv ?? "")) * dir;
+      if (av === null && bv !== null) return 1;
+      if (bv === null && av !== null) return -1;
+      return (av !== null && bv !== null ? (av - bv) * dir : 0) || a.id.localeCompare(b.id);
+    });
+  }, [rows, activeSort, sortDir, version.metrics]);
+
+  function toggleSort(key: CompanySort) {
+    if (activeSort === key) { setSortDir((dir) => dir === "asc" ? "desc" : "asc"); return; }
+    setSortKey(key);
+    const metric = version.metrics.find((item) => item.key === key);
+    setSortDir(key === "name" ? "asc" : metric ? (metric.direction === "higher" ? "desc" : "asc") : "asc");
+  }
+  function arrow(key: CompanySort) { return activeSort === key ? (sortDir === "asc" ? "↑" : "↓") : ""; }
+  function ariaSort(key: CompanySort): "ascending" | "descending" | "none" { return activeSort === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"; }
+
+  return <section className="card" id="company-table">
+    <div className="card-head comparison-head">
+      <h2>Companies</h2>
+      <Filters>
+        <ComparisonPicker label="Columns" options={options} selected={selected} onChange={setSelected} />
+      </Filters>
     </div>
-  </div>;
-}
-
-function metricOf(version: BenchmarkVersion, key: string): Metric | undefined {
-  return version.metrics.find((metric) => metric.key === key);
-}
-
-/** Rates of one company: the same derivation as the leaderboard, on that company's counts and usage. */
-function companyRates(entry: EntryResult, row: CompanyResult): Record<string, number> {
-  return derive({ ...entry, counts: row.counts, usage: row.usage }).rates;
-}
-
-function CompanyItem({ row, href }: { row: CompanyResult; href: string }) {
-  const d = row.details ?? {};
-  const repo = row.repo ?? row.id.replace("__", "/");
-  const [owner, name] = repo.includes("/") ? repo.split("/", 2) : ["", repo];
-  const value = cai(row) ?? uadr(row);
-  return <li className="cl-item">
-    <a href={href} className="cl-link">
-      <Octicon name="repo" className="cl-icon" />
-      <div className="cl-text">
-        <div className="cl-name">{owner && <span className="cl-owner">{owner} / </span>}<strong>{name}</strong></div>
-        <div className="cl-meta">
-          <span>{int(d.days)} days</span>
-          <span><span className={`cl-dot${(d.health ?? 0) < 0.9 ? " is-low" : ""}`} />{pct(d.health)} healthy</span>
-          <span>{int(d.releases)} releases</span>
-          <span>{int(row.counts.delivered)}/{int(row.counts.requests)} delivered</span>
-        </div>
-      </div>
-      <div className="cl-score">
-        <span className={value > 0 ? "" : "is-zero"}>{pct(value)}</span>
-        <div className="cl-track" aria-hidden="true"><div style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} /></div>
-      </div>
-    </a>
-  </li>;
+    {metrics.length + usage.length === 0 ? <p className="comparison-empty" role="status">Choose a column to compare companies.</p> : null}
+    <div className="table-wrap">
+      <table className="results-table" aria-label={`${model} company results`}>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={ariaSort("name")}>
+              <button type="button" onClick={() => toggleSort("name")}>Company <span className="arrow">{arrow("name")}</span></button>
+            </th>
+            {metrics.map((metric) => (
+              <th key={metric.key} scope="col" aria-sort={ariaSort(metric.key)} className="col-metric">
+                <button type="button" onClick={() => toggleSort(metric.key)} data-hint={metricHint(metric)}>
+                  {metric.label}<span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span><span className="arrow">{arrow(metric.key)}</span>
+                </button>
+              </th>
+            ))}
+            {usage.map((column) => (
+              <th key={column.key} scope="col" aria-sort={ariaSort(column.key)} className="col-usage">
+                <button type="button" onClick={() => toggleSort(column.key)} data-hint={METRIC_HINT[column.key] ?? column.description}>
+                  {column.label} <span className="arrow">{arrow(column.key)}</span>
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((row) => {
+            const repo = row.repo ?? row.id.replace("__", "/");
+            const [owner, name] = repo.includes("/") ? repo.split("/", 2) : ["", repo];
+            const rates = companyRates(row);
+            return <tr key={row.id}>
+              <td>
+                <a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, model, company: row.id })}`} title={`View ${repo}`}>
+                  {owner && <span className="cl-owner">{owner} / </span>}{name}
+                </a>
+              </td>
+              {metrics.map((metric) => <td key={metric.key} className="col-metric num" title={metric.description}>
+                <MetricScore metric={metric} value={rates[metric.key]} />
+              </td>)}
+              {usage.map((column) => <td key={column.key} className="col-usage num" title={column.description}>
+                {formatUsage(companyUsageValue(row, column.key), column.key)}
+              </td>)}
+            </tr>;
+          })}
+          {sorted.length === 0 && <tr><td className="no-results" colSpan={1 + metrics.length + usage.length}>No company runs recorded for this model.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  </section>;
 }
 
 export default function CompanyResults({ benchmark, version, themeControl }: {
@@ -100,7 +167,6 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
   const rows = [...(entry?.companies ?? [])].sort((a, b) => (cai(b) ?? uadr(b)) - (cai(a) ?? uadr(a)) || uadr(b) - uadr(a)
     || (b.counts.requests ?? 0) - (a.counts.requests ?? 0) || a.id.localeCompare(b.id));
   const leaderboard = `./?version=${encodeURIComponent(version.id)}`;
-  const rates = entry ? derive(entry).rates : {};
   const company = companyFromQuery(entry);
   const companyRow = rows.find((row) => row.id === company);
 
@@ -146,56 +212,8 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
         <div className="co-title"><h2>{model}</h2><span className="co-gh">{entry.provider}</span></div>
       </section>
 
-      <section className="gh-box cl-box">
-        <header className="gh-box-header"><h4>Companies<span className="gh-counter">{rows.length}</span></h4>
-          <div className="gh-box-summary"><span className="cl-head-score">{rates.cai !== undefined ? "CAI" : "UADR"}</span></div></header>
-        <ul className="gh-rows">{rows.map((row) => <CompanyItem key={row.id} row={row}
-          href={`./model.html?${new URLSearchParams({ version: version.id, model, company: row.id })}`} />)}</ul>
-      </section>
+      <CompanyTable version={version} rows={rows} model={model} />
 
-      <div className="cl-more">
-        <details className="gh-fold">
-          <summary>All metrics</summary>
-          <dl className="cl-metrics">{version.metrics.map((metric) => <div key={metric.key}>
-            <dt data-hint={metricHint(metric)}>{metric.label} <span className="dir">{metric.direction === "lower" ? "↓" : "↑"}</span></dt>
-            <dd className="cl-metric-value">{formatMetric(rates[metric.key], metric)}
-              {entry.intervals?.[metric.key] && <small> 95%: {entry.intervals[metric.key].map((v) => formatMetric(v, metric)).join("–")}</small>}</dd>
-            <dd className="cl-metric-def">{metric.formula && <code>{metric.formula}</code>} {metric.description}</dd>
-          </div>)}</dl>
-        </details>
-
-        {metricOf(version, "far") && <details className="gh-fold">
-          <summary>Verification decisions</summary>
-          <div className="table-wrap"><table className="results-table decision-table" aria-label="Verification decisions">
-            <thead><tr><th></th><th className="num">TA</th><th className="num">FA</th>
-              <th className="num">FR</th><th className="num">TR</th>
-              <th className="num">Undecided</th><th className="num">FAR</th><th className="num">FRR</th></tr></thead>
-            <tbody>{(["review", "release"] as const).map((kind) => {
-              const n = (k: string) => rows.reduce((sum, row) => sum + (Number(row.details?.[`${kind}${k}`]) || 0), 0);
-              const [ta, fa, fr, tr] = ["TA", "FA", "FR", "TR"].map(n);
-              return <tr key={kind}><td>{kind === "review" ? "Reviews" : "Releases"}</td>
-                <td className="num">{ta}</td><td className="num">{fa}</td><td className="num">{fr}</td><td className="num">{tr}</td>
-                <td className="num">{kind === "review" ? n("Undecided") : "—"}</td>
-                <td className="num">{pct(fa + tr ? fa / (fa + tr) : undefined)}</td>
-                <td className="num">{pct(ta + fr ? fr / (ta + fr) : undefined)}</td></tr>;
-            })}
-            <tr className="total-row"><td>All</td><td className="num">{entry.counts.ta}</td><td className="num">{entry.counts.fa}</td>
-              <td className="num">{entry.counts.fr}</td><td className="num">{entry.counts.tr}</td><td className="num"></td>
-              <td className="num">{pct(rates.far)}</td><td className="num">{pct(rates.frr)}</td></tr></tbody>
-          </table></div>
-        </details>}
-
-        {entry.departments && <details className="gh-fold">
-          <summary>Departments</summary>
-          <div className="table-wrap"><table className="results-table dept-table" aria-label="Department scores">
-            <tbody>{DEPARTMENTS.filter(([key]) => key in entry.departments!).map(([key, label]) => {
-              const measured = rows.filter((row) => typeof row.departments?.[key] === "number").length;
-              return <tr key={key}><td>{label}</td><td className="col-metric"><Bar value={entry.departments![key]} /></td>
-                <td className="num">{measured} companies</td></tr>;
-            })}</tbody>
-          </table></div>
-        </details>}
-      </div>
       </>}
     </main>
     <SiteFooter versionId={version.id} />

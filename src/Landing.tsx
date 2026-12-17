@@ -26,7 +26,6 @@ export function SiteFooter({ versionId }: { versionId?: string }) {
       <strong>Unhuman Bench</strong>
     </div>
     <nav aria-label="Site">
-      <a href={`./run.html${q}`}><Icon d={<path d="m5 5 6 6-6 6m8 0h6" />} size={14} /> Run benchmark</a>
       <a href={GITHUB} target="_blank" rel="noreferrer"><Icon d={ICONS.github} size={14} /> GitHub</a>
     </nav>
     <small>© 2026 unhuman-bench</small>

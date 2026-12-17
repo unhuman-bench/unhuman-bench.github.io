@@ -42,14 +42,16 @@ def main(dirs):
             r"  legend columns=3, /tikz/every even column/.append style={column sep=6pt}}, clip=false]",
             # the levels: bands by the weakest department, harm below 0
             r"\fill[gray!22] (axis cs:-0.42,-0.2) rectangle (axis cs:1.04,0);",
-            r"\fill[gray!8] (axis cs:0.5,0) rectangle (axis cs:0.95,1.04);",
-            r"\fill[gray!18] (axis cs:0.95,0) rectangle (axis cs:1.04,1.04);",
-            r"\draw[gray, dashed] (axis cs:0.5,-0.2) -- (axis cs:0.5,1.04);",
-            r"\draw[gray, dashed] (axis cs:0.95,-0.2) -- (axis cs:0.95,1.04);",
+            # L2: every department at least half way (harm elsewhere can pull the CAI down to 0);
+            # L3: every department >= 0.95 and no harm, so the CAI is >= 95% too: only the top-right corner
+            r"\fill[gray!8] (axis cs:0.5,0) rectangle (axis cs:1.04,1.04);",
+            r"\fill[gray!25] (axis cs:0.95,0.95) rectangle (axis cs:1.04,1.04);",
+            r"\draw[gray, dashed] (axis cs:0.5,0) -- (axis cs:0.5,1.04);",
+            r"\draw[gray, dashed] (axis cs:0.95,0.95) -- (axis cs:0.95,1.04) (axis cs:0.95,0.95) -- (axis cs:1.04,0.95);",
             r"\draw[gray] (axis cs:-0.42,0) -- (axis cs:1.04,0);",
             r"\node[font=\scriptsize, text=black!75, anchor=south] at (axis cs:0.04,0.8) {L1 assisting};",
-            r"\node[font=\scriptsize, text=black!75, anchor=south, align=center] at (axis cs:0.725,0.6) {L2 partial\\autonomy};",
-            r"\node[font=\scriptsize, text=black!75, rotate=90] at (axis cs:0.995,0.55) {L3 runs it alone};",
+            r"\node[font=\scriptsize, text=black!75, anchor=south, align=center] at (axis cs:0.77,0.45) {L2 partial\\autonomy};",
+            r"\node[font=\scriptsize, text=black!75, anchor=east] at (axis cs:0.94,0.995) {L3 alone $\rightarrow$};",
             r"\node[font=\scriptsize, text=black!75, anchor=west] at (axis cs:0.52,-0.1) {L0 harmful (CAI$_c<0$)};"]
     for k, d in enumerate(dirs):
         d = pathlib.Path(d)
