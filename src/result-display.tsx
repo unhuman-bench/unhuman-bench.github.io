@@ -3,9 +3,9 @@ import type { UsageKey } from "./company-selection";
 import type { EntryResult, Metric } from "./types";
 
 export const USAGE_COLUMNS: { key: UsageKey; label: string; description: string }[] = [
-  { key: "factorySeconds", label: "Time / company", description: "Average factory runtime per company run, including all its episodes and excluding hidden evaluation." },
-  { key: "totalTokens", label: "Tokens / company", description: "Average prompt and completion tokens per company run, including all its episodes." },
-  { key: "costUsd", label: "Cost / company", description: "Average recorded USD cost per company run, including all its episodes. — means cost was not recorded." },
+  { key: "factorySeconds", label: "Run time", description: "Average run time per company, including all its episodes and excluding hidden evaluation." },
+  { key: "totalTokens", label: "Tokens", description: "Average prompt and completion tokens per company, including all its episodes." },
+  { key: "costUsd", label: "Cost", description: "Average recorded USD cost per company, including all its episodes. — means cost was not recorded." },
 ];
 
 export function formatUsage(value: number | null, key: UsageKey): string {

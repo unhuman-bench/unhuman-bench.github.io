@@ -3,7 +3,7 @@ import { BenchmarkActions } from "./BenchmarkDownload";
 import { Filters } from "./Filters";
 import { SiteBrand } from "./SiteBrand";
 import { SiteHeader, SunIcon, MoonIcon } from "./SiteHeader";
-import { LandingSections, SiteFooter } from "./Landing";
+import { SiteFooter } from "./Landing";
 import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
 import dataJson from "./data/results.json";
 import { ComparisonPicker } from "./ComparisonPicker";
@@ -55,15 +55,26 @@ function selectionFromUrl(): { versionId: string; view: View; companies: string[
   const params = new URLSearchParams(window.location.search);
   const versions = data.benchmarks[0].versions;
   const version = versions.find((item) => item.id === params.get("version")) ?? defaultVersion;
-  const view = SITE_VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
+  const view = SITE_VIEWS.find((item) => item.id === params.get("view"))?.id ?? "positioning";
   const requestedCompany = params.get("company");
   const companies = params.has("companies") ? readComparison(params, "companies", companyIds(version))
     : requestedCompany && companyIds(version).includes(requestedCompany) ? [requestedCompany] : null;
   return { versionId: version.id, view, companies,
     series: readComparison(params, "series", version.results.map((entry) => entry.name)),
     models: readComparison(params, "models", version.results.map((entry) => entryIdentity(entry).model)),
-    metrics: readComparison(params, "metrics", [...version.metrics.map((metric) => metric.key), ...USAGE_COLUMNS.map((column) => column.key)]),
+    metrics: params.has("metrics")
+      ? readComparison(params, "metrics", [...version.metrics.map((metric) => metric.key), ...USAGE_COLUMNS.map((column) => column.key)])
+      : defaultMetrics(version),
   };
+}
+
+/** The table's columns before any choice: the essentials of a company version (every metric stays one click away
+ *  in Filters → Metrics); older versions show everything. */
+const ESSENTIAL_METRICS = ["cai", "uadr", "far", "healthGain", "totalTokens"];
+function defaultMetrics(version: BenchmarkVersion): string[] | null {
+  if (!isCompanyVersion(version)) return null;
+  const have = new Set([...version.metrics.map((metric) => metric.key), ...USAGE_COLUMNS.map((column) => column.key)]);
+  return ESSENTIAL_METRICS.filter((key) => have.has(key));
 }
 
 function entryIdentity(entry: EntryResult) {
@@ -355,9 +366,8 @@ interface CaiPoint { d: Derived; company: string; cai: number; weakest: number; 
 
 /** One chart, all models: every company (small dots) and every model (large marker, 95% interval) over the
  *  autonomy levels. x = gap closed in the weakest department, y = CAI. */
-function CaiChart({ derived, onPoint, onModel, onLeave }: {
+function CaiChart({ derived, onModel, onLeave }: {
   derived: Derived[];
-  onPoint: (event: MouseEvent, p: CaiPoint) => void;
   onModel: (event: MouseEvent, d: Derived, points: CaiPoint[]) => void;
   onLeave: () => void;
 }) {
@@ -372,8 +382,8 @@ function CaiChart({ derived, onPoint, onModel, onLeave }: {
   }));
   const W = 760, H = 420;
   const M = { top: 18, right: 24, bottom: 50, left: 56 };
-  const x0 = Math.min(-0.5, ...points.map((p) => p.weakest)), x1 = 1;
-  const y0 = Math.min(-0.25, ...points.map((p) => p.cai)), y1 = 1;
+  const x0 = -0.5, x1 = 1;
+  const y0 = -0.25, y1 = 1;
   const xFor = (v: number) => M.left + ((v - x0) / (x1 - x0)) * (W - M.left - M.right);
   const yFor = (v: number) => M.top + (1 - (v - y0) / (y1 - y0)) * (H - M.top - M.bottom);
   const models = derived.map((d) => {
@@ -388,9 +398,9 @@ function CaiChart({ derived, onPoint, onModel, onLeave }: {
   labels.forEach((l, i) => { if (i > 0) l.y = Math.max(l.y, labels[i - 1].y + 15); });
   return (
     <figure className="quad-figure cai-figure">
-      <figcaption>Company Autonomy Index: every model, every company, over the autonomy levels</figcaption>
+      <figcaption>Company Autonomy Index of each model, over the autonomy levels</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" onMouseLeave={onLeave}
-        aria-label="Company Autonomy Index of each model and each of its companies against the gap closed in the weakest department, with the autonomy levels L0 to L3">
+        aria-label="Company Autonomy Index of each model against the gap closed in its weakest department, with the autonomy levels L0 to L3">
         <rect className="zone bad" x={xFor(x0)} y={yFor(0)} width={xFor(x1) - xFor(x0)} height={yFor(y0) - yFor(0)} />
         <rect className="zone neutral" x={xFor(PARTIAL)} y={yFor(y1)} width={xFor(ALONE) - xFor(PARTIAL)} height={yFor(0) - yFor(y1)} />
         <rect className="zone good" x={xFor(ALONE)} y={yFor(y1)} width={xFor(x1) - xFor(ALONE)} height={yFor(0) - yFor(y1)} />
@@ -407,10 +417,7 @@ function CaiChart({ derived, onPoint, onModel, onLeave }: {
         <text className="zone-label" x={xFor((PARTIAL + ALONE) / 2)} y={yFor(0.9)} textAnchor="middle">L2 partial autonomy</text>
         <text className="zone-label" transform={`translate(${xFor((ALONE + x1) / 2) + 3} ${yFor(0.5)}) rotate(-90)`} textAnchor="middle">L3 runs the company alone</text>
         <text className="zone-label" x={xFor((x0 + x1) / 2)} y={yFor(y0 / 2) + 4} textAnchor="middle">L0 harmful: worse off than with nobody at work</text>
-        <text className="axis-title" x={xFor((x0 + x1) / 2)} y={H - 10} textAnchor="middle">Gap closed in the weakest department (0 = nobody at work, 1 = the real team)</text>
         <text className="axis-title" transform={`translate(14 ${yFor((y0 + y1) / 2)}) rotate(-90)`} textAnchor="middle">CAI</text>
-        {points.map((p) => <circle key={`${p.d.entry.name}-${p.company}`} className="cai-dot" cx={xFor(p.weakest)} cy={yFor(p.cai)} r={4}
-          fill={palette.get(p.d.entry.name)} onMouseEnter={(e) => onPoint(e, p)} onMouseMove={(e) => onPoint(e, p)} />)}
         {models.map((m) => <g key={m.d.entry.name}>
           {m.interval && <line className="cai-whisker" stroke={palette.get(m.d.entry.name)} x1={xFor(m.weakest)} x2={xFor(m.weakest)}
             y1={yFor(m.interval[0])} y2={yFor(m.interval[1])} />}
@@ -424,10 +431,7 @@ function CaiChart({ derived, onPoint, onModel, onLeave }: {
       </svg>
       <ul className="cai-legend">{models.map((m) => <li key={m.d.entry.name}>
         <span className="cai-swatch" style={{ background: palette.get(m.d.entry.name) }} />{m.d.entry.name.split(" · ")[0]}
-        <span className="cai-legend-n">{pct(m.cai)} · {m.mine.length} companies</span></li>)}</ul>
-      <p className="cai-note">Small dots are companies, large markers are models (the bar is the 95% interval). The level is set by the
-        weakest department, because a company runs alone only if every department is done; a model runs the companies alone
-        when 95% of them reach L3.</p>
+        <span className="cai-legend-n">{pct(m.cai)}</span></li>)}</ul>
     </figure>
   );
 }
@@ -1058,17 +1062,11 @@ export default function App() {
 
           {version.metrics.some((metric) => metric.key === "cai") ? (visible.length > 0 ? (
             <CaiChart derived={visible}
-              onPoint={(event, p) => setTooltip({ x: event.clientX, y: event.clientY, title: p.company.replace("__", "/"),
-                subtitle: p.d.entry.name.split(" · ")[0], lines: [
-                  { label: "CAI", value: pct(p.cai) },
-                  { label: "Level", value: p.level },
-                  { label: "Weakest department", value: `${p.weakestDept} (${pct(p.weakest)})` }] })}
-              onModel={(event, d, mine) => setTooltip({ x: event.clientX, y: event.clientY, title: d.entry.name.split(" · ")[0],
+              onModel={(event, d) => setTooltip({ x: event.clientX, y: event.clientY, title: d.entry.name.split(" · ")[0],
                 subtitle: d.entry.provider, lines: [
                   { label: "CAI", value: pct(d.rates.cai) },
                   ...(d.entry.intervals?.cai ? [{ label: "95% interval", value: d.entry.intervals.cai.map((v) => pct(v)).join(" – ") }] : []),
-                  ...["L3 runs it alone", "L2 partial autonomy", "L1 assisting", "L0 harmful"].map((level) => ({ label: level,
-                    value: `${mine.filter((p) => p.level === level).length} of ${mine.length} companies` }))] })}
+] })}
               onLeave={() => setTooltip(null)} />
           ) : (
             <p className="empty">No results match these filters. Select companies and models above.</p>
@@ -1108,7 +1106,6 @@ export default function App() {
         </section>
       )}
 
-      {!isRunPage && view === "table" && isCompanyVersion(version) && <LandingSections version={version} />}
 
       <SiteFooter versionId={version.id} />
 

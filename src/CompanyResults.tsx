@@ -99,9 +99,6 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
   useEffect(() => { document.title = `${model} — ${benchmark.name} ${version.label}`; }, [model, benchmark.name, version.label]);
   const rows = [...(entry?.companies ?? [])].sort((a, b) => (cai(b) ?? uadr(b)) - (cai(a) ?? uadr(a)) || uadr(b) - uadr(a)
     || (b.counts.requests ?? 0) - (a.counts.requests ?? 0) || a.id.localeCompare(b.id));
-  const withDelivery = rows.filter((row) => (row.counts.delivered ?? 0) > 0).length;
-  const healthValues = rows.map((row) => row.details?.health).filter((v): v is number => typeof v === "number");
-  const meanHealth = healthValues.length ? healthValues.reduce((s, v) => s + v, 0) / healthValues.length : undefined;
   const leaderboard = `./?version=${encodeURIComponent(version.id)}`;
   const rates = entry ? derive(entry).rates : {};
   const company = companyFromQuery(entry);
@@ -147,17 +144,6 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
           <a href={leaderboard}>Leaderboard</a><span aria-hidden="true">/</span><span>{version.label}</span>
         </nav>
         <div className="co-title"><h2>{model}</h2><span className="co-gh">{entry.provider}</span></div>
-        <dl className="co-stats">
-          {rates.cai !== undefined && <div className="is-main"><dt data-hint={METRIC_HINT.cai}>CAI</dt><dd>{pct(rates.cai)}</dd></div>}
-          <div><dt data-hint={METRIC_HINT.uadr}>UADR</dt><dd>{pct(rates.uadr)}</dd></div>
-          <div><dt data-hint="Requested changes working in production at the end, out of all requested.">Delivered</dt><dd>{int(entry.counts.delivered)}<small>/{int(entry.counts.requests)}</small></dd></div>
-          <div><dt>Companies</dt><dd>{withDelivery}<small>/{rows.length}</small></dd></div>
-          {rates.far !== undefined && <div><dt data-hint={METRIC_HINT.far}>FAR</dt><dd>{pct(rates.far)}</dd></div>}
-          {rates.frr !== undefined && <div><dt data-hint={METRIC_HINT.frr}>FRR</dt><dd>{pct(rates.frr)}</dd></div>}
-          <div><dt data-hint="Mean share of the users' checks that passed in production, over all days.">Health</dt><dd>{pct(meanHealth)}</dd></div>
-          <div><dt data-hint={METRIC_HINT.totalTokens}>Tokens</dt><dd>{millions(entry.usage?.totalTokens)}</dd></div>
-          <div><dt>Run time</dt><dd>{hours(entry.usage?.factorySeconds)}</dd></div>
-        </dl>
       </section>
 
       <section className="gh-box cl-box">
@@ -201,7 +187,7 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
 
         {entry.departments && <details className="gh-fold">
           <summary>Departments</summary>
-          <div className="table-wrap"><table className="results-table" aria-label="Department scores">
+          <div className="table-wrap"><table className="results-table dept-table" aria-label="Department scores">
             <tbody>{DEPARTMENTS.filter(([key]) => key in entry.departments!).map(([key, label]) => {
               const measured = rows.filter((row) => typeof row.departments?.[key] === "number").length;
               return <tr key={key}><td>{label}</td><td className="col-metric"><Bar value={entry.departments![key]} /></td>

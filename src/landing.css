@@ -18,32 +18,6 @@ body::before {
 }
 #root { position: relative; z-index: 1; }
 
-/* sections below the leaderboard */
-.lp-section { margin: 56px 0 0; }
-.lp-section > header { margin-bottom: 20px; }
-.lp-kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.lp-section h2 { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.025em; }
-.lp-section > header p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
-
-.lp-companies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.lp-companies a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--text);
-  text-decoration: none;
-  transition: border-color .15s ease, transform .15s ease;
-}
-.lp-companies a:hover { border-color: var(--accent); transform: translateY(-1px); }
-.lp-companies img { width: 28px; height: 28px; border-radius: 7px; flex: none; background: var(--track); }
-.lp-companies span { display: flex; flex-direction: column; min-width: 0; }
-.lp-companies small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lp-companies strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* footer of every page */
 .lp-footer {
   display: grid;
@@ -64,14 +38,7 @@ body::before {
 
 #leaderboard { scroll-margin-top: 16px; }
 
-@media (max-width: 860px) {
-}
 @media (max-width: 560px) {
   .lp-footer { grid-template-columns: 1fr; }
-  .lp-section { margin-top: 44px; }
-  .lp-companies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .lp-companies a { padding: 10px; gap: 9px; }
-  .lp-companies img { width: 24px; height: 24px; }
-  .lp-companies strong { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .lp-companies a { transition: none; } }

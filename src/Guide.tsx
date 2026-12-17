@@ -201,9 +201,9 @@ export function Guide({ metrics, episodes, companies = false }: { metrics: Metri
         <h2>Positioning</h2>
         {companies ? <>
           <p>
-            One chart holds every model. Each small dot is one company a model ran; each large marker is the model, with
-            its 95% interval. Up means a higher Company Autonomy Index (CAI); right means the company's weakest department
-            is closer to what the real team did (0 = nobody at work, 1 = the real team).
+            One chart holds every model: each marker is a model, with its 95% interval. Up means a higher Company
+            Autonomy Index (CAI); right means its weakest department, averaged over its companies, is closer to what the
+            real team did (0 = nobody at work, 1 = the real team). Use Filters to choose the companies and models.
           </p>
           <h3>Autonomy levels</h3>
           <p>

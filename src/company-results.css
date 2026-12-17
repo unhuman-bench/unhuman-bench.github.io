@@ -216,7 +216,11 @@ button.cf-box:hover, .cf-box.is-active { border-color: var(--accent); }
 .cl-more { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
 .cl-more .gh-fold { background: var(--card); }
 .cl-more .gh-fold summary { font-weight: 500; color: var(--text); }
-.cl-more .table-wrap { border-top: 1px solid var(--border); padding: 4px 8px; }
+.cl-more .table-wrap { margin: 0; padding: 0; border-top: 1px solid var(--border); overflow-x: auto; }
+.cl-more .results-table { min-width: 0; }
+.cl-more .results-table td, .cl-more .results-table th { padding: 10px 16px; }
+.dept-table td:first-child { width: 160px; font-weight: 500; }
+.dept-table td.num { width: 130px; color: var(--muted); font-weight: 400; white-space: nowrap; }
 .cl-metrics { margin: 0; padding: 8px 16px 14px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
 .cl-metrics > div { display: grid; grid-template-columns: 150px 120px 1fr; gap: 12px; align-items: baseline; }
 .cl-metrics dt { font-weight: 600; font-size: 13px; }
