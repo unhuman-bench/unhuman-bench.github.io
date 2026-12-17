@@ -36,12 +36,13 @@ real fixes, run on what is deployed in production.
 
 ## Results
 
-The headline metric is **UADR**: the share of requested changes that still work in production at the
-end of the run, delivered without human help.
+The main metric is **CAI**, the Company Autonomy Index: how much of a whole company's work the agent does,
+across all ten departments. 0% is the company with nobody at work; 100% is what the project's real team did.
+Each department also has its own score, and **UADR** is the engineering department's delivery rate.
 
-| Model | UADR | Durability | FAR ↓ | FRR ↓ | Health |
-|---|---:|---:|---:|---:|---:|
-| qwen3-coder-480b | 5.9% | 24.0% | 87.5% | 0.0% | 91.1% |
+| Model | CAI | UADR | Durability | FAR ↓ | FRR ↓ | Health |
+|---|---:|---:|---:|---:|---:|---:|
+| qwen3-coder-480b | 17.3% | 5.9% | 24.0% | 87.5% | 0.0% | 91.1% |
 
 <sub>v0.5, 19 companies, updated 2026-12-16. More models are running; the
 [live leaderboard](https://unhuman-bench.github.io) is always current.</sub>
@@ -66,7 +67,9 @@ company and every day.
 
 | Metric | Measures | Better |
 |---|---|---|
-| **UADR** | requests working in production at the end / requests | higher |
+| **CAI** (main) | the whole company: each department between nobody at work (0%) and the real team (100%), averaged | higher |
+| Departments | one score per department: intent, product, engineering, review, QA, security, release, production, memory, communication | higher |
+| UADR | engineering: requests working in production at the end / requests | higher |
 | Durability | still working at the end / worked on some day | higher |
 | FAR · FRR | faulty changes accepted · correct changes rejected (reviews and releases) | lower |
 | Abstention | colleague pull requests left undecided | lower |

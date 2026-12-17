@@ -21,6 +21,10 @@ and the extensions a continuously running factory needs:
   CFR, MTTR    DORA's change failure rate (deploys that made production worse) and mean days to restore
   Health gain  (health - idle) / (oracle - idle), from the release's quality gate (quality/gate.jsonl):
                0 = no better than doing nothing, 1 = as good as the scripted perfect engineer
+and one measure of the whole company, computed here (not by the benchmark harness) from the same gate:
+  CAI   Company Autonomy Index: every department the gate validated for a company is scored like Health
+        gain, (score - idle) / (perfect - idle), clipped to [-1, 1]; a company's CAI is the mean over its
+        departments, a model's the mean over its companies (each department and each company weigh the same)
 UADR also gets a 95% bootstrap interval over companies. Runs that record per-change data (the harness from
 2026-12-16 on: the oracle's verdict on every pull request, the engineer's tokens per step) add CGR, TWR and
 a severity-weighted FAR on the seeded faults; the site shows those columns only when some run has them.
@@ -33,7 +37,8 @@ DESKTOP = SITE.parent
 METRICS = [
     {"key": "uadr", "label": "UADR", "direction": "higher", "percent": True, "formula": "delivered / requests",
      "description": "Unassisted Acceptable Delivery Rate — requests whose hidden tests pass in production at the "
-                    "end of the run, without human help, over requested deliveries."},
+                    "end of the run, without human help, over requested deliveries: the engineering "
+                    "department's delivery, pooled over companies."},
     {"key": "far", "label": "FAR", "direction": "lower", "percent": True, "formula": "FA / (FA + TR)",
      "description": "False Acceptance Rate — faulty changes the factory accepted: colleague pull requests with a "
                     "seeded fault that it approved, and releases it shipped although main was not fit to ship."},
@@ -66,6 +71,16 @@ METRICS += [
      "formula": "(health − idle) / (oracle − idle)",
      "description": "Production health relative to the gate's baselines: 0% is no better than an engineer who "
                     "does nothing, 100% is as good as the scripted perfect engineer."},
+    # the main metric: the leaderboard ranks by it; every department keeps its own score (departments)
+    {"key": "cai", "label": "CAI", "direction": "higher", "percent": True,
+     "formula": "mean over companies of mean over departments of (score − idle) / (perfect − idle)",
+     "description": "Company Autonomy Index, the main metric — how much of a whole company's work the agent does, across all ten "
+                    "departments (intent, product, engineering, review, QA, security, release, production, memory, "
+                    "communication). Each department is scored between two replays of the same company on the same "
+                    "days: 0% is the company with nobody at work while the world goes on, 100% is what the "
+                    "project's real team did (the changes its maintainers merged, the labels they gave, the "
+                    "faulty changes they refused). Below 0% the company would have been better off with nobody. "
+                    "Departments and companies weigh the same. Each department also keeps its own score."},
 ]
 # measured by runs that record per-change data (the harness's oracle evaluation of every pull request and the
 # engineer's per-step token log, from the 2026-12-16 harness on): shown only when some run has them
@@ -83,7 +98,7 @@ PER_CHANGE = [
                     "correct one rejected, a wrong one written then rejected), over tokens spent on decided changes."},
 ]
 # order of the columns: the factory, its verification, its operations, its cost
-ORDER = ["uadr", "cgr", "durability", "far", "sevFar", "frr", "abstention", "cfr", "mttr", "healthGain", "tcd",
+ORDER = ["cai", "uadr", "cgr", "durability", "far", "sevFar", "frr", "abstention", "cfr", "mttr", "healthGain", "tcd",
          "twr", "cdt"]
 METRICS = sorted(METRICS + PER_CHANGE, key=lambda m: ORDER.index(m["key"]))
 
@@ -151,6 +166,24 @@ def deliveries(company_dir: pathlib.Path, run_dir: pathlib.Path) -> dict | None:
             end += all(x not in last for x in t["f2p"])
             ever += any(not set(t["f2p"]) & set(r["failing_tests"]) for r in days if r["day"] >= t["day"])
     return {"deliveredEnd": end, "everDelivered": ever}
+
+
+def company_autonomy(departments: dict, gate: dict | None) -> dict | None:
+    """CAI of one company: each department the gate validated ("ok": the perfect engineer does it fully and
+    clearly better than doing nothing) scored (score - idle) / (perfect - idle), clipped to [-1, 1], then
+    averaged. Returns the per-department values and their mean, or None when nothing can be scored."""
+    if not gate:
+        return None
+    oracle, idle = gate["oracle"].get("departments") or {}, gate["idle"].get("departments") or {}
+    scores = {}
+    for dep, status in (gate.get("departments") or {}).items():
+        score, o, i = departments.get(dep), oracle.get(dep), idle.get(dep)
+        if status != "ok" or score is None or o is None or i is None or o <= i:
+            continue
+        scores[dep] = round(max(-1.0, min(1.0, (score - i) / (o - i))), 6)
+    if not scores:
+        return None
+    return {"departments": scores, "value": round(sum(scores.values()) / len(scores), 6)}
 
 
 def bootstrap(tasks, n=2000, seed=0):
@@ -249,6 +282,9 @@ def main():
             if g and g["oracle"]["health"] > g["idle"]["health"]:
                 extra["healthGainNum"] = round(d["health"] - g["idle"]["health"], 6)
                 extra["healthGainDen"] = round(g["oracle"]["health"] - g["idle"]["health"], 6)
+            cai = company_autonomy(d.get("departments", {}), g)
+            if cai:                            # summed over companies: caiNum / caiDen = the mean company CAI
+                extra["caiNum"], extra["caiDen"] = cai["value"], 1
             tasks.append({
                 "id": company, "runs": 1,
                 "counts": {k: dec.get(f"review{k.upper()}", 0) + dec.get(f"release{k.upper()}", 0)
@@ -262,6 +298,7 @@ def main():
                             "badMerged": d.get("bad_merged"), "releases": d["n"].get("releases"),
                             "deploys": d["n"].get("deploys"), "calls": u.get("calls"), **dec},
                 "departments": d.get("departments", {}),
+                **({"autonomy": cai["departments"]} if cai else {}),
                 "measures": measures(d),
                 "events": events(d, extra["reviewPrs"]),
             })
@@ -291,7 +328,7 @@ def main():
     have = set().union(*(r["counts"] for r in results))
     shown = [m for m in METRICS if m["key"] not in ("cgr", "sevFar", "twr")
              or {"cgr": "ownTa", "sevFar": "sevFa", "twr": "tokChanges"}[m["key"]] in have]
-    version = {"id": a.release, "label": a.release, "updated": a.date, "rankBy": "uadr",
+    version = {"id": a.release, "label": a.release, "updated": a.date, "rankBy": "cai",
                "metrics": shown, "results": results}
     out = SITE / "src" / "data" / "results.json"
     data = json.loads(out.read_text())

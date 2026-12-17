@@ -32,7 +32,7 @@ export interface Counts {
   /** Company runs: requests whose hidden tests pass in production at the end. */
   delivered?: number;
   /** Company runs: further counts that add up across companies (everDelivered, undecided, reviewPrs,
-   *  deploys, deploysFailed, incidents, restoreDays, healthGainNum, healthGainDen). */
+   *  deploys, deploysFailed, incidents, restoreDays, healthGainNum, healthGainDen, caiNum, caiDen). */
   [count: string]: number | undefined;
 }
 
@@ -56,6 +56,9 @@ export interface TaskResult {
   details?: Record<string, number | null | undefined>;
   /** Company runs: score of each department, 0-1 (null = not measured for this company). */
   departments?: Record<string, number | null>;
+  /** Company runs: each department the quality gate validated, scored against its baselines
+   *  ((score − idle) / (perfect − idle), clipped to [−1, 1]); their mean is the company's CAI. */
+  autonomy?: Record<string, number>;
   /** company runs: each department measure as [numerator, denominator] (pooled over companies on the site) */
   measures?: Record<string, [number, number]>;
   /** company runs: the real events the company met (colleagues' pull requests, users, advisories, …) */

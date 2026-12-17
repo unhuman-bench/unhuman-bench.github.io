@@ -53,6 +53,7 @@ export function derive(entry: EntryResult): { entry: EntryResult; rates: Record<
     ratio("cfr", c.deploysFailed, c.deploys);
     ratio("mttr", c.restoreDays, c.incidents);
     ratio("healthGain", c.healthGainNum, c.healthGainDen);
+    ratio("cai", c.caiNum, c.caiDen);        // mean CAI of the companies
     // runs that record per-change data: CGR, severity-weighted FAR, TWR
     if (typeof c.ownTa === "number") {
       ratio("cgr", c.ownTa + (c.ownFr ?? 0), c.ownTa + (c.ownFa ?? 0) + (c.ownFr ?? 0) + (c.ownTr ?? 0));

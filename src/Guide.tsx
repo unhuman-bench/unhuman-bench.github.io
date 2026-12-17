@@ -14,7 +14,11 @@ const SECTIONS = [
 const METRIC_DETAIL: Record<string, { name: string; description: string }> = {
   uadr: {
     name: "Unassisted Acceptable Delivery Rate",
-    description: "The fraction of requested changes that were accepted and correct, without human review. This is the default ranking metric.",
+    description: "The fraction of requested changes that were accepted and correct, without human review. It ranks the factory versions; in company versions it is the engineering department's delivery rate.",
+  },
+  cai: {
+    name: "Company Autonomy Index",
+    description: "The main metric of company versions: the leaderboard ranks by it. How much of a whole company's work the agent does, across all ten departments. Each department is scored between two replays of the same company: 0% is the company with nobody at work while users, colleagues and advisories keep coming, 100% is what the project's real team did. Below 0%, the company would have been better off with nobody. Departments and companies weigh the same.",
   },
   cgr: {
     name: "Correct Generation Rate",
@@ -115,6 +119,12 @@ export function Guide({ metrics, episodes, companies = false }: { metrics: Metri
             </div>
           );
         })}
+        {companies && <p>
+          <strong>One main metric, and one per department.</strong> CAI scores the whole company. Each of the ten
+          departments also has its own score, computed by a program from the real data (the Departments table on every
+          model page): intent from the maintainers' labels, engineering from the hidden tests, review from the seeded
+          faults, and so on. CAI places each of them between nobody at work and the real team, then averages them.
+        </p>}
         <p>
           For one attempt without human help, <code>UADR = CGR × (1 − FRR)</code>. Correct code only counts as a
           delivery when the release gate accepts it.

@@ -36,6 +36,11 @@ function uadr(task: { counts: { requests?: number; delivered?: number } }): numb
   return task.counts.requests ? (task.counts.delivered ?? 0) / task.counts.requests : 0;
 }
 
+/** A company's CAI (the main metric): the mean gap closed over its departments; undefined if none is scored. */
+function cai(task: TaskResult): number | undefined {
+  return task.counts.caiDen ? (task.counts.caiNum ?? 0) / task.counts.caiDen : undefined;
+}
+
 function modelOf(entry: EntryResult): string {
   return entry.name.split(" · ")[0];
 }
@@ -63,7 +68,7 @@ function CompanyItem({ task, href }: { task: TaskResult; href: string }) {
   const d = task.details ?? {};
   const repo = task.repo ?? task.id.replace("__", "/");
   const [owner, name] = repo.includes("/") ? repo.split("/", 2) : ["", repo];
-  const value = uadr(task);
+  const value = cai(task) ?? uadr(task);
   return <li className="cl-item">
     <a href={href} className="cl-link">
       <Octicon name="repo" className="cl-icon" />
@@ -78,7 +83,7 @@ function CompanyItem({ task, href }: { task: TaskResult; href: string }) {
       </div>
       <div className="cl-score">
         <span className={value > 0 ? "" : "is-zero"}>{pct(value)}</span>
-        <div className="cl-track" aria-hidden="true"><div style={{ width: `${Math.min(1, value) * 100}%` }} /></div>
+        <div className="cl-track" aria-hidden="true"><div style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} /></div>
       </div>
     </a>
   </li>;
@@ -91,7 +96,7 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
   const entry = version.results.find((item) => modelOf(item) === query.get("model")) ?? version.results[0];
   const model = entry ? modelOf(entry) : "";
   useEffect(() => { document.title = `${model} — ${benchmark.name} ${version.label}`; }, [model, benchmark.name, version.label]);
-  const tasks = [...(entry?.tasks ?? [])].sort((a, b) => uadr(b) - uadr(a)
+  const tasks = [...(entry?.tasks ?? [])].sort((a, b) => (cai(b) ?? uadr(b)) - (cai(a) ?? uadr(a)) || uadr(b) - uadr(a)
     || (b.counts.requests ?? 0) - (a.counts.requests ?? 0) || a.id.localeCompare(b.id));
   const withDelivery = tasks.filter((task) => (task.counts.delivered ?? 0) > 0).length;
   const healthValues = tasks.map((task) => task.details?.health).filter((v): v is number => typeof v === "number");
@@ -142,7 +147,8 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
         </nav>
         <div className="co-title"><h2>{model}</h2><span className="co-gh">{entry.provider}</span></div>
         <dl className="co-stats">
-          <div className="is-main"><dt>UADR</dt><dd>{pct(rates.uadr)}</dd></div>
+          {rates.cai !== undefined && <div className="is-main"><dt>CAI</dt><dd>{pct(rates.cai)}</dd></div>}
+          <div><dt>UADR</dt><dd>{pct(rates.uadr)}</dd></div>
           <div><dt>Delivered</dt><dd>{int(entry.counts.delivered)}<small>/{int(entry.counts.requests)}</small></dd></div>
           <div><dt>Companies</dt><dd>{withDelivery}<small>/{tasks.length}</small></dd></div>
           {rates.far !== undefined && <div><dt>FAR</dt><dd>{pct(rates.far)}</dd></div>}
@@ -155,7 +161,7 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
 
       <section className="gh-box cl-box">
         <header className="gh-box-header"><h4>Companies<span className="gh-counter">{tasks.length}</span></h4>
-          <div className="gh-box-summary"><span className="cl-head-score">UADR</span></div></header>
+          <div className="gh-box-summary"><span className="cl-head-score">{rates.cai !== undefined ? "CAI" : "UADR"}</span></div></header>
         <ul className="gh-rows">{tasks.map((task) => <CompanyItem key={task.id} task={task}
           href={`./model.html?${new URLSearchParams({ version: version.id, model, company: task.id })}`} />)}</ul>
       </section>
@@ -229,7 +235,8 @@ function CompanyPage({ version, entry, task, onCompanyChange }: {
         <a className="co-gh" href={`https://github.com/${repo}`} target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
       <dl className="co-stats">
-        <div className="is-main"><dt>UADR</dt><dd>{pct(uadr(task))}</dd></div>
+        {cai(task) !== undefined && <div className="is-main"><dt>CAI</dt><dd>{pct(cai(task))}</dd></div>}
+        <div><dt>UADR</dt><dd>{pct(uadr(task))}</dd></div>
         <div><dt>Delivered</dt><dd>{int(task.counts.delivered)}<small>/{int(task.counts.requests)}</small></dd></div>
         <div><dt>On time</dt><dd>{int(d.onTime)}</dd></div>
         <div><dt>Health</dt><dd>{pct(d.health)}</dd></div>
