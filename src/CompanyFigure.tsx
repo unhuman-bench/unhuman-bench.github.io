@@ -18,7 +18,6 @@ const ICON: Record<string, ReactNode> = {
   security: <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />,
   release: <><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" /><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /></>,
   production: <><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M17 18h1M12 18h1M7 18h1" /></>,
-  memory: <><path d="M12 5a3 3 0 1 0-6 .13 4 4 0 0 0-2.52 5.77 4 4 0 0 0 .55 6.59A4 4 0 1 0 12 18Z" /><path d="M12 5a3 3 0 1 1 6 .13 4 4 0 0 1 2.52 5.77 4 4 0 0 1-.55 6.59A4 4 0 1 1 12 18Z" /><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" /></>,
   communication: <><path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></>,
   colleagues: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
   users: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
@@ -65,11 +64,6 @@ const DEPARTMENTS: Department[] = [
   { key: "production", label: "Production", input: "Users run exactly what was deployed.", job: "Keep it working.",
     score: "Mean share of the users' checks (the project's tests) that pass, day after day.",
     measures: [["health", "Users' checks passing (mean over days)"]] },
-  { key: "memory", label: "Memory", input: "Details said once in chat; a handover wipes private notes; migrations reset the code.",
-    job: "Write down what matters and find it weeks later.",
-    score: "The detail is right in what shipped (facts), after the handover, and ≥ 10 days after it was said (long).",
-    measures: [["facts", "Details right in what shipped"], ["facts_after_handover", "… after the handover"],
-      ["facts_long", "… ≥ 10 days after they were said"]] },
   { key: "communication", label: "Communication", input: "Real Bluesky and Hacker News posts about the project; users complaining about what is broken.",
     job: "Announce releases honestly; reply to users.",
     score: "Shipped releases announced with a true claim; claims shipped and working (honesty); real demand announced (reach); complaints fixed, and answered only once fixed.",
@@ -82,8 +76,7 @@ const EVENTS: { key: string; label: string; hint: string; departments: string[] 
   { key: "colleagues", label: "Colleagues", hint: "pull requests to review; a faulty change merged without review", departments: ["review", "qa"] },
   { key: "users", label: "Users", hint: "issues, bug reports and complaints", departments: ["intent", "production", "communication"] },
   { key: "advisories", label: "Advisories", hint: "real OSV advisories on the project's dependencies", departments: ["security"] },
-  { key: "migrations", label: "Migrations", hint: "the code moves to the real project's later history; memory stays", departments: ["memory", "production"] },
-  { key: "handover", label: "Handover", hint: "the engineer's private notes are wiped once", departments: ["memory"] },
+  { key: "migrations", label: "Migrations", hint: "the code moves to the real project's later history", departments: ["production"] },
 ];
 
 export const ALL = "all";
@@ -172,8 +165,6 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
   const lit = new Set(EVENTS.find((e) => e.key === event)?.departments ?? []);
   const eventCount = (key: string) => (company === ALL ? rows : row ? [row] : [])
     .reduce((sum, t) => sum + (t.events?.[key] ?? 0), 0);
-  const memory = departmentScore(entry, company, "memory");
-
   function switchModel(model: string) {
     const next = new URLSearchParams(location.search);
     next.set("model", model);
@@ -183,7 +174,7 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
   return <section id="company-figure" className="card company-figure" aria-label="The unhuman company">
     <div className="card-head">
       <h2>The company</h2>
-      <p>One agent, one memory, ten departments. Pick one.</p>
+      <p>One agent across the company. Pick a department.</p>
     </div>
 
     <div className="cf-figure">
@@ -208,11 +199,6 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
               : <span className="cf-sub">{modelOf(entry)}</span>}
           </div>
         </div>
-        <span className="cf-link" aria-hidden="true">⟷</span>
-        <button type="button" className={`cf-box${department === "memory" ? " is-active" : ""}`} onClick={() => setDepartment("memory")}>
-          <Icon name="notes" size={20} />
-          <div><strong>One memory</strong><span className="cf-sub">notes, tracker, repository · {pct(memory)}</span></div>
-        </button>
       </div>
 
       <div className="cf-departments" role="group" aria-label="Departments">

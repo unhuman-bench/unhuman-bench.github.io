@@ -21,14 +21,20 @@ export function ComparisonPicker({ label, options, selected, onChange }: {
     {open && <div id={optionsId} className={`comparison-options${options.some((option) => option.color) ? " has-colors" : ""}`} role="group" aria-label={`Choose ${label.toLowerCase()}`}>
       <div className="filter-options-title">{label}</div>
       <div className="comparison-actions"><button type="button" onClick={() => onChange(null)}>Select all</button><button type="button" onClick={() => onChange([])}>Clear</button></div>
-      {options.map((option) => <label key={option.id} title={option.description}>
-        <input type="checkbox" checked={chosen.includes(option.id)} onChange={(event) => {
-          const next = event.target.checked ? [...chosen, option.id] : chosen.filter((id) => id !== option.id);
-          onChange(next.length === options.length ? null : next);
-        }} />
-        {option.color && <span className="comparison-color" style={{ background: option.color }} aria-hidden="true" />}
-        <span>{option.label}</span>
-      </label>)}
+      {options.map((option) => {
+        const checked = chosen.includes(option.id);
+        return <label key={option.id} className={`comparison-option${checked ? " is-selected" : ""}`} title={option.description}>
+          <input type="checkbox" checked={checked} onChange={(event) => {
+            const next = event.target.checked ? [...chosen, option.id] : chosen.filter((id) => id !== option.id);
+            onChange(next.length === options.length ? null : next);
+          }} />
+          {option.color && <span className="comparison-color" style={{ background: option.color }} aria-hidden="true" />}
+          <span className="comparison-option-text">
+            <span className="comparison-option-label">{option.label}</span>
+            {option.description && <span className="comparison-option-desc">{option.description}</span>}
+          </span>
+        </label>;
+      })}
     </div>}
   </div>;
 }

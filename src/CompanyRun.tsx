@@ -357,7 +357,6 @@ export function DepartmentWork({ department, run }: { department: string; run: C
     case "security": return <Security run={run} />;
     case "release": return <Release run={run} />;
     case "production": return <Production run={run} />;
-    case "memory": return <Memory run={run} />;
     case "communication": return <Communication run={run} />;
     default: return null;
   }

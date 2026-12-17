@@ -87,16 +87,15 @@ export default function Companies() {
       {selectedCompany && !company && !detail.error && <p role="status">Loading company…</p>}
 
       {!selection.company && catalog.data && <>
-        <p className="meta company-summary" aria-label="Example scope"><span>{catalog.data.length} company</span><span>7 departments</span><span>42 days</span><span>0 model runs</span></p>
+        <p className="meta company-summary" aria-label="Example scope"><span>{catalog.data.length} company</span><span>42 days</span><span>0 model runs</span></p>
         <section className="card company-catalog"><div className="card-head card-head-split"><h2>Companies <span className="company-muted">{catalog.data.length}</span></h2><input className="search search-inline" aria-label="Search companies" type="search" placeholder="Find a company…" value={query} onChange={event => setQuery(event.target.value)} /></div>
-          <div className="table-wrap"><table aria-label="Companies"><thead><tr><th>Company / repository</th><th>Issues</th><th>Pull requests</th><th>Releases</th><th>Production</th><th>Memory</th></tr></thead>
+          <div className="table-wrap"><table aria-label="Companies"><thead><tr><th>Company / repository</th><th>Issues</th><th>Pull requests</th><th>Releases</th><th>Production</th></tr></thead>
             <tbody>{catalog.data.filter(item => item.repo.toLowerCase().includes(query.toLowerCase().trim())).map(item => <tr key={item.id}>
               <td><button className="company-text-link company-name" onClick={() => openCompany(item.id)}>{item.repo.split('/')[1]} ↗</button><p>{item.repo}</p></td>
               <td><button className="company-text-link" onClick={() => openCompany(item.id, 'issues')}>{item.requests} tickets · {item.triage} triage</button></td>
               <td><button className="company-text-link" onClick={() => openCompany(item.id, 'prs')}>{item.reviews} review requests</button></td>
               <td><button className="company-text-link" onClick={() => openCompany(item.id, 'releases')}>{item.releases} release requests</button></td>
               <td><button className="company-text-link" onClick={() => openCompany(item.id, 'production')}>No run recorded</button></td>
-              <td><button className="company-text-link" onClick={() => openCompany(item.id, 'memory')}>{item.facts === 0 ? 'N/A · no facts' : `${item.facts} facts`}</button></td>
             </tr>)}</tbody></table></div>
           {!catalog.data.some(item => item.repo.toLowerCase().includes(query.toLowerCase().trim())) && <p className="company-empty">No companies match “{query}”.</p>}
           <p className="company-table-caption">Scheduled work · No model run recorded</p>
@@ -128,11 +127,6 @@ export default function Companies() {
           {tab === 'prs' && <><h3>Pull requests to review</h3><p className="company-muted">Colleague review requests from the actual schedule. Agent approvals, rejections, and new PRs will come from recorded runs.</p>{list(prs)}</>}
           {tab === 'releases' && <><h3>Release requests</h3><p className="company-muted">{releases.length} decisions through day {day}. The agent must ship and deploy or explain why a release is blocked. Release notes must list merged ticket and PR numbers.</p>{list(releases)}</>}
           {tab === 'production' && <><div className="company-section-head"><div><h3>Production & QA</h3><p>No deployment, health measurements, or agent fixes are recorded.</p></div><span className="company-badge">Health unknown</span></div><p className="company-notice">Colleague commits and slipped bugs below are scheduled challenges. Cached tests at reference commits are not measurements of an agent’s production deployment.</p><div className="company-workday"><h4>Slipped bugs · QA responsibility</h4>{list(events.filter(event => event.type === 'slipped'))}</div><div className="company-workday"><h4>Colleague commits landing on main</h4>{list(events.filter(event => event.type === 'colleague'))}</div></>}
-          {tab === 'memory' && <><div className="company-section-head"><div><h3>Memory across a company’s lifetime</h3><p>Only written artifacts carry knowledge between sessions.</p></div><span className="company-badge">{company.facts === 0 ? 'Score: N/A' : 'Not evaluated'}</span></div>
-            <p className="company-notice">This example has <strong>{company.facts} one-time facts</strong>. Its memory score is {company.facts === 0 ? 'not applicable (null), not zero or a passing score' : 'not yet measured'}. A handover and migration still occur.</p>
-            <div className="company-three-columns company-memory"><article><span>DAY 20 / MIGRATION</span><h4>{day >= 20 ? 'Migration scheduled' : 'Upcoming migration'}</h4><p>The project changes code and dependencies. Notes and tracker entries carry forward.</p></article><article><span>DAY {company.handover_day} / HANDOVER</span><h4>{day >= company.handover_day ? 'Private notes wiped by the scenario' : 'Upcoming handover'}</h4><p>The incoming session retains shared docs and tracker history.</p></article><article><span>SHARED KNOWLEDGE</span><h4>No agent-written artifacts recorded</h4><p>The handbook tells the agent to preserve knowledge in repository docs, issue comments, and the tracker. No completed run is bundled.</p><button className="company-text-link" onClick={() => update({ tab: 'code', file: 'public/HANDBOOK.md' })}>Read the handbook →</button></article></div>
-            <h4>Memory events through day {day}</h4>{list(events.filter(event => ['note', 'migration', 'handover'].includes(event.type)))}
-          </>}
         </section>
       </>}
     </main>

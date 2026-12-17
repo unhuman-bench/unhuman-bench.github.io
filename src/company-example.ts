@@ -21,7 +21,6 @@ export const TABS = [
   { id: 'overview', label: 'Overview' }, { id: 'code', label: 'Code & files' },
   { id: 'issues', label: 'Issues' }, { id: 'prs', label: 'Pull requests' },
   { id: 'releases', label: 'Releases' }, { id: 'production', label: 'Production' },
-  { id: 'memory', label: 'Memory' },
 ] as const;
 export type CompanyTab = typeof TABS[number]['id'];
 export const EVENT_LABELS: Record<EventType, string> = {
@@ -53,6 +52,5 @@ export function departmentWork(company: CompanyData, day: number) {
     { name: 'QA', count: count('slipped'), unit: 'bugs merged without review', tab: 'production' },
     { name: 'Release', count: count('release'), unit: 'release decisions', tab: 'releases' },
     { name: 'Production', count: count('colleague'), unit: 'colleague commits', tab: 'production' },
-    { name: 'Memory', count: count('note'), unit: company.facts === 0 ? 'facts · score not applicable' : 'facts to remember', tab: 'memory' },
   ] as const;
 }

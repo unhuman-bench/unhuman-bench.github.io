@@ -1257,15 +1257,20 @@ h1 .site-brand {
 .comparison-picker > summary > span { color: var(--muted); font-size: .75rem; }
 .comparison-picker > summary svg { width: 14px; height: 14px; color: var(--muted); }
 .comparison-picker[open] > summary { border-color: var(--accent); }
-.comparison-options { position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; width: max-content; min-width: 220px; max-width: min(320px, calc(100vw - 64px)); padding: 6px; border: 1px solid var(--border-hover); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); }
-.comparison-options > label { display: flex; align-items: center; gap: 10px; padding: 9px 8px; cursor: pointer; border-radius: 4px; overflow-wrap: anywhere; }
-.comparison-options > label:hover { background: var(--accent-soft); }
-.comparison-options input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; flex-shrink: 0; }
+.comparison-options { position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; width: max-content; min-width: 260px; max-width: min(360px, calc(100vw - 64px)); padding: 8px; border: 1px solid var(--border-hover); border-radius: 10px; background: var(--card); box-shadow: var(--shadow); }
+.comparison-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px; cursor: pointer; border-radius: 8px; overflow-wrap: anywhere; transition: background .12s, border-color .12s; border: 1px solid transparent; }
+.comparison-option:hover { background: var(--accent-soft); }
+.comparison-option.is-selected { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
+.comparison-option input { accent-color: var(--accent); width: 16px; height: 16px; margin: 1px 0 0; flex-shrink: 0; }
+.comparison-option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.comparison-option-label { color: var(--text); font-size: .84rem; line-height: 1.25; }
+.comparison-option-desc { color: var(--muted); font-size: .72rem; line-height: 1.35; }
 .comparison-options { max-height: min(520px, 65vh); overflow-y: auto; }
 .comparison-options.has-colors { max-width: min(440px, calc(100vw - 64px)); max-height: min(520px, 65vh); overflow-y: auto; }
-.comparison-color { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-.comparison-actions { display: flex; justify-content: space-between; gap: 16px; padding: 6px 8px 10px; margin-bottom: 3px; border-bottom: 1px solid var(--border); }
-.comparison-actions button { padding: 0; border: 0; background: transparent; font: inherit; font-size: .75rem; color: var(--accent); cursor: pointer; }
+.comparison-color { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.comparison-actions { display: flex; justify-content: space-between; gap: 16px; padding: 4px 4px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+.comparison-actions button { padding: 4px 0; border: 0; background: transparent; font: inherit; font-size: .74rem; font-weight: 600; color: var(--accent); cursor: pointer; }
+.comparison-actions button:hover { text-decoration: underline; }
 .comparison-empty { color: var(--muted); font-size: .85rem; margin: 0 0 16px; }
 .filters { position: relative; margin-left: auto; font-size: .82rem; }
 .filters-trigger { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
