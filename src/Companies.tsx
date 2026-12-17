@@ -75,9 +75,8 @@ export default function Companies() {
       <div className="benchmark-select"><select aria-label="Benchmark version" value="v0.5" onChange={event => { window.location.href = `./?version=${encodeURIComponent(event.target.value)}&view=companies`; }}>
         {results.benchmarks[0].versions.map(version => <option key={version.id} value={version.id}>{version.label}</option>)}
       </select></div>
-      <ViewSelector value="companies" onChange={view => {
-        if (view === 'companies') update({ company: '', event: '' });
-        else window.location.href = `./?version=v0.5&view=${view}`;
+      <ViewSelector value="positioning" onChange={view => {
+        window.location.href = `./?version=v0.5&view=${view}`;
       }} />
     </SiteHeader>
     <main>

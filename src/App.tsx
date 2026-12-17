@@ -863,10 +863,7 @@ export default function App() {
           aria-label="Benchmark version"
           value={version.id}
           onChange={(event) => {
-            const target = benchmark.versions.find((item) => item.id === event.target.value);
-            if (view === "companies" && isCompanyVersion(target)) window.location.href = `./companies.html?version=${encodeURIComponent(event.target.value)}`;
-            else if (event.target.value === "v0.5" && view === "companies") window.location.href = "./example.html?version=v0.5";
-            else changeSelection({ ...selection, versionId: event.target.value });
+            changeSelection({ ...selection, versionId: event.target.value });
           }}
         >
           {benchmark.versions.map((item) => (
@@ -876,15 +873,11 @@ export default function App() {
           ))}
         </select>
       </div>
-      <ViewSelector value={view} onChange={(view) => {
-        if (view === "companies" && isCompanyVersion(version)) window.location.href = `./companies.html?version=${encodeURIComponent(version.id)}`;
-        else if (view === "companies") window.location.href = "./example.html?version=v0.5";
-        else changeSelection({ ...selection, view });
-      }} />
-      {view !== "companies" && selectedCompanyId && <a className="header-link" href={`./companies.html?version=${encodeURIComponent(version.id)}&company=${encodeURIComponent(selectedCompanyId)}`}>Open company</a>}
+      <ViewSelector value={view} onChange={(view) => changeSelection({ ...selection, view })} />
+      {selectedCompanyId && <a className="header-link" href={`./companies.html?version=${encodeURIComponent(version.id)}&company=${encodeURIComponent(selectedCompanyId)}`}>Open company</a>}
       </SiteHeader>
 
-      {view === "companies" ? <Suspense fallback={<p role="status">Loading companies…</p>}><CompanyCatalog versionId={version.id} /></Suspense> : view === "table" ? (
+      {view === "table" ? (
         <section className="card" id="leaderboard">
           <div className="card-head comparison-head">
             <h2>

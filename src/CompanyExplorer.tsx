@@ -179,9 +179,9 @@ export default function CompanyExplorer({ benchmark, themeControl }: { benchmark
           onChange={(event) => changeVersion(event.target.value)}>
           {benchmark.versions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select></div>
-        <ViewSelector value="companies" onChange={(view) => {
+        <ViewSelector value="positioning" onChange={(view) => {
           const next = new URLSearchParams({ version: version.id, view });
-          if (view !== "companies" && companyId) next.set("companies", companyId);
+          if (companyId) next.set("companies", companyId);
           location.assign(`./?${next}`);
         }} />
       </div>

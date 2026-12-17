@@ -1,9 +1,8 @@
-export type SiteView = "table" | "positioning" | "companies";
+export type SiteView = "table" | "positioning";
 
 export const SITE_VIEWS: { id: SiteView; label: string }[] = [
   { id: "positioning", label: "Positioning" },
   { id: "table", label: "Table" },
-  { id: "companies", label: "Companies" },
 ];
 
 export function ViewSelector({ value, onChange, disabledViews = [] }: { value: SiteView; onChange: (view: SiteView) => void; disabledViews?: SiteView[] }) {

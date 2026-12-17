@@ -192,8 +192,7 @@ export default function CompanyResults({ benchmark, version, themeControl }: {
             : location.assign(`./?version=${encodeURIComponent(event.target.value)}`)}>
           {benchmark.versions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select></div>
-        <ViewSelector value="companies" onChange={(view) => view === "companies" ? null
-          : location.assign(`./?${new URLSearchParams({ version: version.id, view })}`)} />
+        <ViewSelector value="positioning" onChange={(view) => location.assign(`./?${new URLSearchParams({ version: version.id, view })}`)} />
         {version.results.length > 1 && <div className="benchmark-select"><select aria-label="Model" value={model}
           onChange={(event) => go({ version: version.id, model: event.target.value })}>
           {version.results.map((item) => <option key={item.name} value={modelOf(item)}>{modelOf(item)}</option>)}
