@@ -13,11 +13,7 @@ export function DownloadBenchmark({ versionId }: { versionId: string }) {
 }
 
 export function BenchmarkActions({ versionId }: { versionId: string }) {
-  return <nav className="benchmark-actions" aria-label="Run and download benchmark">
-    <a className="benchmark-action benchmark-action-primary" href={`./run.html?version=${encodeURIComponent(versionId)}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m5 5 6 6-6 6m8 0h6" /></svg>
-      Run benchmark
-    </a>
+  return <nav className="benchmark-actions" aria-label="Download benchmark">
     <DownloadBenchmark versionId={versionId} />
   </nav>;
 }

@@ -24,9 +24,9 @@ export function SiteFooter({ versionId }: { versionId?: string }) {
   return <footer className="lp-footer">
     <div className="lp-footer-brand">
       <strong>Unhuman Bench</strong>
-      <span>Download the benchmark, connect your model, and <a href={`./run.html${q}`}>run it locally</a>.</span>
     </div>
     <nav aria-label="Site">
+      <a href={`./run.html${q}`}><Icon d={<path d="m5 5 6 6-6 6m8 0h6" />} size={14} /> Run benchmark</a>
       <a href={GITHUB} target="_blank" rel="noreferrer"><Icon d={ICONS.github} size={14} /> GitHub</a>
     </nav>
     <small>© 2026 unhuman-bench</small>

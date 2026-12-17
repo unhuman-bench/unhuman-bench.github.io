@@ -240,8 +240,6 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
         </div>)}
       </div>
 
-      <div className="cf-judge"><Icon name="judge" size={16} />
-        <span><strong>Judged by programs only</strong> · the project's own tests and real data, no AI judge</span></div>
     </div>
 
     <div className="cf-detail" aria-live="polite">
