@@ -4,8 +4,8 @@ import { ArchitectureIcon } from "./ArchitectureIcon";
 import { ComparisonPicker } from "./ComparisonPicker";
 import { readComparison } from "./comparison";
 import { modelIdentity } from "./model-navigation";
-import { derive, formatUsage, MetricScore, ProviderLogo, USAGE_COLUMNS } from "./result-display";
-import { entriesForCompanies, companyIds, usagePerCompany } from "./company-selection";
+import { derive, formatUsage, usageValue, MetricScore, ProviderLogo, USAGE_COLUMNS } from "./result-display";
+import { entriesForCompanies, companyIds } from "./company-selection";
 import type { BenchmarkVersion, EntryResult } from "./types";
 
 export function CompanyComparison({ version, companyId, query, onChange, selectedCompanies, answerHref, onAnswer }: {
@@ -33,7 +33,7 @@ export function CompanyComparison({ version, companyId, query, onChange, selecte
     ? query.get("compareDirection") : measureRows.find((column) => column.key === sortKey)?.direction === "higher" ? "desc" : "asc";
   const valueFor = (entry: EntryResult, key: string | undefined): number | null => {
     const column = USAGE_COLUMNS.find((item) => item.key === key);
-    return column ? usagePerCompany(entry, column.key) : key ? derive(entry).rates[key] ?? null : null;
+    return column ? usageValue(entry, column.key) : key ? derive(entry).rates[key] ?? null : null;
   };
   const modelColumns = entries.filter((entry) => {
     const identity = modelIdentity(entry.name);

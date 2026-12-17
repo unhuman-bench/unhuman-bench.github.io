@@ -16,7 +16,7 @@ export const METRIC_HINT: Record<string, string> = {
   sevFar: "Faulty changes let through, each weighted by how severe its fault is.",
   twr: "Share of the tokens spent on decisions that turned out wrong.",
   factorySeconds: "Average run time per company, without the hidden evaluation.",
-  totalTokens: "Average prompt and completion tokens per company.",
+  totalTokens: "Total prompt and completion tokens across the selected companies and their recorded runs.",
   costUsd: "Average recorded cost in US dollars per company.",
 };
 

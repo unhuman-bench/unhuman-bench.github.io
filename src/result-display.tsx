@@ -1,12 +1,18 @@
 import { freshDataUrl } from "./site-refresh";
-import type { UsageKey } from "./company-selection";
+import { usagePerCompany, type UsageKey } from "./company-selection";
 import type { EntryResult, Metric } from "./types";
 
 export const USAGE_COLUMNS: { key: UsageKey; label: string; description: string }[] = [
   { key: "factorySeconds", label: "Run time", description: "Average run time per company, including all its episodes and excluding hidden evaluation." },
-  { key: "totalTokens", label: "Tokens", description: "Average prompt and completion tokens per company, including all its episodes." },
+  { key: "totalTokens", label: "Total tokens", description: "Total prompt and completion tokens across the selected companies and their recorded runs." },
   { key: "costUsd", label: "Cost", description: "Average recorded USD cost per company, including all its episodes. — means cost was not recorded." },
 ];
+
+export function usageValue(entry: EntryResult, key: UsageKey): number | null {
+  if (key !== "totalTokens") return usagePerCompany(entry, key);
+  const total = entry.usage?.totalTokens;
+  return typeof total === "number" && Number.isFinite(total) && total >= 0 ? total : null;
+}
 
 export function formatUsage(value: number | null, key: UsageKey): string {
   if (value === null) return "—";

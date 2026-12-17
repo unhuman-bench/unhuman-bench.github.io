@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { SiteHeader } from './SiteHeader';
 import { ViewSelector } from './ViewSelector';
 import { useJson } from './useJson';
-import results from './data/results.json';
+import { benchmarkData as results } from './benchmark-data';
 import { currentStretch, departmentWork, eventsThroughDay, EVENT_LABELS, readCompanySelection, TABS, type CompanyData, type CompanyEvent, type CompanySummary, type CompanyTab } from './company-example';
 import './companies.css';
 
@@ -73,7 +73,7 @@ export default function Companies() {
       onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       guideHref={`./example.html?version=v0.5&company=${encodeURIComponent(company?.id ?? catalog.data?.[0]?.id ?? '')}&tab=code&file=public%2FHANDBOOK.md`}>
       <div className="benchmark-select"><select aria-label="Benchmark version" value="v0.5" onChange={event => { window.location.href = `./?version=${encodeURIComponent(event.target.value)}&view=companies`; }}>
-        <option value="v0.5">v0.5 · Example</option>{results.benchmarks[0].versions.map(version => <option key={version.id} value={version.id}>{version.label}</option>)}
+        {results.benchmarks[0].versions.map(version => <option key={version.id} value={version.id}>{version.label}</option>)}
       </select></div>
       <ViewSelector value="companies" onChange={view => {
         if (view === 'companies') update({ company: '', event: '' });

@@ -5,31 +5,19 @@ import { SiteBrand } from "./SiteBrand";
 import { SiteHeader, SunIcon, MoonIcon } from "./SiteHeader";
 import { SiteFooter } from "./Landing";
 import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
-import dataJson from "./data/results.json";
+import { benchmarkData as data } from "./benchmark-data";
 import { ComparisonPicker } from "./ComparisonPicker";
 import { readComparison, writeComparison } from "./comparison";
 import { Guide, InfoLink } from "./Guide";
 import { RefreshButton } from "./RefreshButton";
-import { USAGE_COLUMNS, formatMetric, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
+import { USAGE_COLUMNS, formatMetric, formatUsage, usageValue, ProviderLogo, derive, MetricScore } from "./result-display";
 import { ArchitectureIcon } from "./ArchitectureIcon";
-import { entriesForCompanies, companyIds, usagePerCompany, type UsageKey } from "./company-selection";
+import { entriesForCompanies, companyIds, type UsageKey } from "./company-selection";
 import { isCompanyVersion } from "./company-version";
 import { METRIC_HINT, metricHint } from "./hints";
-import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
+import type { BenchmarkVersion, Direction, EntryResult, Metric } from "./types";
 
-const publishedData = dataJson as LeaderboardData;
-const defaultVersion = publishedData.benchmarks[0].versions[0];
-// Keep the existing leaderboard layout available while v0.5 has no recorded runs.
-const data: LeaderboardData = {
-  benchmarks: publishedData.benchmarks.map(benchmark => ({
-    ...benchmark,
-    versions: benchmark.versions.some(version => version.id === "v0.5") ? benchmark.versions : [
-      { id: "v0.5", label: "v0.5 · Example", updated: "2026-12-15",
-        rankBy: defaultVersion.rankBy, metrics: defaultVersion.metrics, results: [] },
-      ...benchmark.versions,
-    ],
-  })),
-};
+const defaultVersion = data.benchmarks[0].versions[0];
 const CompanyExplorer = lazy(() => import("./CompanyExplorer"));
 const CompanyResults = lazy(() => import("./CompanyResults"));
 const CompanyCatalog = lazy(() => import("./CompanyCatalog"));
@@ -42,7 +30,7 @@ type View = SiteView;
 
 function UsageCells({ entry, columns = USAGE_COLUMNS }: { entry: EntryResult; columns?: typeof USAGE_COLUMNS }) {
   return <>{columns.map(({ key, label, description }) => {
-    const value = usagePerCompany(entry, key);
+    const value = usageValue(entry, key);
     const total = entry.usage?.[key];
     const title = value === null
       ? `${label}: not recorded for all episodes.`
@@ -398,7 +386,7 @@ function CaiChart({ derived, onModel, onLeave }: {
   labels.forEach((l, i) => { if (i > 0) l.y = Math.max(l.y, labels[i - 1].y + 15); });
   return (
     <figure className="quad-figure cai-figure">
-      <figcaption>Company Autonomy Index of each model, over the autonomy levels</figcaption>
+      <figcaption>Company Autonomy Index of each model</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" onMouseLeave={onLeave}
         aria-label="Company Autonomy Index of each model against the gap closed in its weakest department, with the autonomy levels L0 to L3">
         <rect className="zone bad" x={xFor(x0)} y={yFor(0)} width={xFor(x1) - xFor(x0)} height={yFor(y0) - yFor(0)} />
@@ -413,7 +401,7 @@ function CaiChart({ derived, onModel, onLeave }: {
         <line className="split-line" x1={xFor(ALONE)} x2={xFor(ALONE)} y1={yFor(y0)} y2={yFor(y1)} />
         <line className="axis-line" x1={xFor(x0)} x2={xFor(x1)} y1={yFor(0)} y2={yFor(0)} />
         <line className="axis-line" x1={xFor(x0)} x2={xFor(x0)} y1={yFor(y0)} y2={yFor(y1)} />
-        <text className="zone-label" x={xFor((x0 + PARTIAL) / 2)} y={yFor(0.9)} textAnchor="middle">L1 assisting · a department is left to people</text>
+        <text className="zone-label" x={xFor((x0 + PARTIAL) / 2)} y={yFor(0.9)} textAnchor="middle">L1</text>
         <text className="zone-label" x={xFor((PARTIAL + ALONE) / 2)} y={yFor(0.9)} textAnchor="middle">L2 partial autonomy</text>
         <text className="zone-label" transform={`translate(${xFor((ALONE + x1) / 2) + 3} ${yFor(0.5)}) rotate(-90)`} textAnchor="middle">L3 runs the company alone</text>
         <text className="zone-label" x={xFor((x0 + x1) / 2)} y={yFor(y0 / 2) + 4} textAnchor="middle">L0 harmful: worse off than with nobody at work</text>
@@ -634,7 +622,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  const derived = useMemo(() => entriesForCompanies(version, selection.companies).map(derive), [version, companySelectionKey]);
+  const derived = useMemo(() => entriesForCompanies(version, view === "positioning" ? null : selection.companies).map(derive), [version, view, companySelectionKey]);
 
   const ranks = useMemo(
     () => computeRanks(derived, rankBy, rankMetric.direction),
@@ -687,8 +675,8 @@ export default function App() {
       if (sortKey === "provider") return a.entry.provider.localeCompare(b.entry.provider) * dir;
       const usageColumn = USAGE_COLUMNS.find((column) => column.key === sortKey);
       if (usageColumn) {
-        const left = usagePerCompany(a.entry, usageColumn.key);
-        const right = usagePerCompany(b.entry, usageColumn.key);
+        const left = usageValue(a.entry, usageColumn.key);
+        const right = usageValue(b.entry, usageColumn.key);
         if (left === null) return right === null ? 0 : 1;
         if (right === null) return -1;
         return (left - right) * dir;
@@ -1048,7 +1036,6 @@ export default function App() {
               <InfoLink label="the positioning plots" href={guideHref("positioning")} />
             </h2>
             <Filters>
-              <ComparisonPicker label="Companies" options={availableCompanies.map((id) => ({ id, label: id.replace("__", "/") }))} selected={selection.companies} onChange={(companies) => changeSelection({ ...selection, companies })} />
               <ComparisonPicker label="Models"
                 options={version.results.map((entry) => ({ id: entry.name, label: entry.name, color: palette.get(entry.name) }))}
                 selected={selection.models === null && selection.series === null ? null : version.results.filter((entry) =>
@@ -1069,7 +1056,7 @@ export default function App() {
 ] })}
               onLeave={() => setTooltip(null)} />
           ) : (
-            <p className="empty">No results match these filters. Select companies and models above.</p>
+            <p className="empty">No results match these filters. Select models above.</p>
           )) : !version.metrics.some((metric) => metric.key === "far") ? (
             <p className="empty">Positioning plots FAR against FRR and UADR. {version.label} does not measure FAR,
               so there is nothing to plot. See the <a href={`./companies.html?version=${encodeURIComponent(version.id)}`}>results per company</a>.</p>
@@ -1101,7 +1088,7 @@ export default function App() {
               />
             </div>
           ) : (
-            <p className="empty">No results match these filters. Select companies and models above.</p>
+            <p className="empty">No results match these filters. Select models above.</p>
           )}
         </section>
       )}

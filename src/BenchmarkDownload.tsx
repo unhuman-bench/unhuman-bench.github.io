@@ -13,6 +13,7 @@ export function DownloadBenchmark({ versionId }: { versionId: string }) {
 }
 
 export function BenchmarkActions({ versionId }: { versionId: string }) {
+  if (!downloads[versionId]) return null;
   return <nav className="benchmark-actions" aria-label="Download benchmark">
     <DownloadBenchmark versionId={versionId} />
   </nav>;
