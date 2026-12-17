@@ -1,4 +1,4 @@
-"""Verify the downloaded sources and load every task without calling a model."""
+"""Verify the downloaded sources and load every scenario without calling a model."""
 import hashlib
 import json
 from pathlib import Path
@@ -11,4 +11,4 @@ for name, expected in contents["files"].items():
         raise SystemExit(f"Changed or damaged file: {name}")
 from factorybench.release import load_release
 manifest, scenarios = load_release(root / "unhuman-bench", "{{VERSION}}".removeprefix("v"))
-print(f"Verified {len(scenarios)} tasks / {manifest['totals']['episodes']} episodes ({contents['version']}).")
+print(f"Verified {len(scenarios)} scenarios / {manifest['totals']['episodes']} episodes ({contents['version']}).")

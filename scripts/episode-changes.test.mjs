@@ -3,23 +3,23 @@ import test from 'node:test';
 import { applyPatch } from 'diff';
 import { episodeBaseline, fileChanges, hunkRows } from '../src/episode-changes.ts';
 
-const task={starter:'starter',editable:['app.py','errors.py'],files:[{path:'starter/app.py',content:'starter\n'},{path:'starter/errors.py',content:'errors\n'}],episodes:['E0','E1','E2','E3'].map(id=>({id}))};
+const company={starter:'starter',editable:['app.py','errors.py'],files:[{path:'starter/app.py',content:'starter\n'},{path:'starter/errors.py',content:'errors\n'}],episodes:['E0','E1','E2','E3'].map(id=>({id}))};
 test('baseline follows accepted code, including incorrect accepted code, and skips rejected candidates',()=>{
  const runs=[
   {episode:'E0',decision:'accept',correct:false,trace:{final_code:{'app.py':'accepted\n','errors.py':'errors\n'}}},
   {episode:'E1',decision:'reject',correct:true,trace:{final_code:{'app.py':'rejected\n'}}},
   {episode:'E2',decision:'accept',trace:{final_code:{'app.py':'latest\n'}}},
  ];
- assert.equal(episodeBaseline(task,runs,'E0').files['app.py'],'starter\n');
- assert.equal(episodeBaseline(task,runs,'E1').files['app.py'],'accepted\n');
- assert.equal(episodeBaseline(task,runs,'E2').files['app.py'],'accepted\n');
- assert.equal(episodeBaseline(task,runs,'E3').files['app.py'],'latest\n');
- assert.equal(episodeBaseline(task,runs,'E3').files['errors.py'],undefined);
+ assert.equal(episodeBaseline(company,runs,'E0').files['app.py'],'starter\n');
+ assert.equal(episodeBaseline(company,runs,'E1').files['app.py'],'accepted\n');
+ assert.equal(episodeBaseline(company,runs,'E2').files['app.py'],'accepted\n');
+ assert.equal(episodeBaseline(company,runs,'E3').files['app.py'],'latest\n');
+ assert.equal(episodeBaseline(company,runs,'E3').files['errors.py'],undefined);
 });
 test('missing baseline records are not turned into invented additions',()=>{
- assert.equal(episodeBaseline(task,[],'E1'),null);
- assert.equal(episodeBaseline(task,[{episode:'E0',decision:'accept'}],'E1'),null);
- assert.equal(episodeBaseline({...task,files:[]},[],'E0'),null);
+ assert.equal(episodeBaseline(company,[],'E1'),null);
+ assert.equal(episodeBaseline(company,[{episode:'E0',decision:'accept'}],'E1'),null);
+ assert.equal(episodeBaseline({...company,files:[]},[],'E0'),null);
 });
 test('added, removed, modified, unchanged files and missing final newlines produce applicable patches',()=>{
  const before={'same.py':'same\n','edit.py':'one\ntwo\n','gone.py':'gone\n','noneditable.txt':'keep\n'};

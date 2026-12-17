@@ -1,4 +1,4 @@
-import type { RecordedEpisode } from "./task-browser-types";
+import type { RecordedEpisode } from "./company-browser-types";
 
 export interface RunEvent {
   id: string;

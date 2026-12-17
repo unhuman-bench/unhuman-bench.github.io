@@ -44,22 +44,22 @@ def aggregate_usage(runs):
     return totals
 
 
-def aggregate_tasks(runs):
-    """Pool each scenario's seeds, retaining task-level counts and measured usage."""
-    tasks = collections.defaultdict(list)
+def aggregate_companies(runs):
+    """Pool each scenario's seeds, retaining browse-level counts and measured usage."""
+    companies = collections.defaultdict(list)
     for run in runs:
-        tasks[run["scenario"]].append(run)
+        companies[run["scenario"]].append(run)
     return [
         {
-            "id": task_id,
-            "runs": len(task_runs),
+            "id": company_id,
+            "runs": len(company_runs),
             "counts": {
-                key.lower(): sum(run["metrics"].get(key) or 0 for run in task_runs)
+                key.lower(): sum(run["metrics"].get(key) or 0 for run in company_runs)
                 for key in ("TA", "FA", "FR", "TR")
             },
-            "usage": aggregate_usage(task_runs),
+            "usage": aggregate_usage(company_runs),
         }
-        for task_id, task_runs in sorted(tasks.items())
+        for company_id, company_runs in sorted(companies.items())
     ]
 
 def main():
@@ -92,8 +92,8 @@ def main():
             "provider": d.get("vendor") or d["provider"],
             "counts": {k: c[k] for k in ("ta", "fa", "fr", "tr")},
             "usage": aggregate_usage(usage_runs[(model, arch)]),
-            "taskRuns": len(usage_runs[(model, arch)]),
-            "tasks": aggregate_tasks(usage_runs[(model, arch)]),
+            "companyRuns": len(usage_runs[(model, arch)]),
+            "companies": aggregate_companies(usage_runs[(model, arch)]),
             "notes": f"{d.get('model_id') or model} · {len(scen[(model, arch)])} scenarios",
         })
     version = {"id": a.release, "label": a.release, "updated": a.date, "rankBy": "uadr",

@@ -36,17 +36,17 @@ export interface Counts {
   [count: string]: number | undefined;
 }
 
-/** Totals covering every episode in a row or task; omitted fields were not recorded. */
+/** Totals covering every episode in a row or company; omitted fields were not recorded. */
 export interface UsageTotals {
   factorySeconds?: number;
   totalTokens?: number;
   costUsd?: number;
 }
 
-export interface TaskResult {
+export interface CompanyResult {
   /** Scenario identifier from the benchmark runner. */
   id: string;
-  /** Number of independent runs (seeds) of this task. */
+  /** Number of independent runs (seeds) of this company. */
   runs: number;
   counts: Counts;
   usage?: UsageTotals;
@@ -59,6 +59,8 @@ export interface TaskResult {
   /** Company runs: each department the quality gate validated, scored against its baselines
    *  ((score − idle) / (perfect − idle), clipped to [−1, 1]); their mean is the company's CAI. */
   autonomy?: Record<string, number>;
+  /** Harm charged in departments the gate cannot rank (CAI rule: no damage is free). */
+  harm?: Record<string, number>;
   /** company runs: each department measure as [numerator, denominator] (pooled over companies on the site) */
   measures?: Record<string, [number, number]>;
   /** company runs: the real events the company met (colleagues' pull requests, users, advisories, …) */
@@ -70,8 +72,8 @@ export interface EntryResult {
   provider: string;
   counts: Counts;
   usage?: UsageTotals;
-  taskRuns?: number;
-  tasks?: TaskResult[];
+  companyRuns?: number;
+  companies?: CompanyResult[];
   url?: string;
   notes?: string;
   /** Company runs: mean department scores over the companies that measure them. */

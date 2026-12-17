@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { DEPARTMENT_HINT } from "./hints";
-import type { BenchmarkVersion, EntryResult, TaskResult } from "./types";
+import type { BenchmarkVersion, EntryResult, CompanyResult } from "./types";
 import { DepartmentWork, type CompanyRun } from "./CompanyRun";
 
 /** Figure 1 of the UnhumanBench paper (the unhuman company), clickable: pick a company and a model,
@@ -96,8 +96,8 @@ function pct(value: number | null | undefined): string {
   return typeof value === "number" && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : "—";
 }
 
-function repoOf(task: TaskResult): string {
-  return task.repo ?? task.id.replace("__", "/");
+function repoOf(row: CompanyResult): string {
+  return row.repo ?? row.id.replace("__", "/");
 }
 
 /** A department's score: one company's, or the mean over the companies that measure it. */
@@ -106,16 +106,16 @@ function departmentScore(entry: EntryResult, company: string, key: string): numb
     const v = entry.departments?.[key];
     return typeof v === "number" ? v : null;
   }
-  const v = entry.tasks?.find((task) => task.id === company)?.departments?.[key];
+  const v = entry.companies?.find((row) => row.id === company)?.departments?.[key];
   return typeof v === "number" ? v : null;
 }
 
 /** A measure's counts: one company's, or pooled over every company. */
 function measure(entry: EntryResult, company: string, key: string): [number, number] | null {
-  const tasks = (entry.tasks ?? []).filter((task) => company === ALL || task.id === company);
+  const rows = (entry.companies ?? []).filter((row) => company === ALL || row.id === company);
   let num = 0, den = 0;
-  for (const task of tasks) {
-    const m = task.measures?.[key];
+  for (const row of rows) {
+    const m = row.measures?.[key];
     if (m) { num += m[0]; den += m[1]; }
   }
   return den ? [num, den] : null;
@@ -143,7 +143,7 @@ export const DEPARTMENT_ORDER: [string, string][] = DEPARTMENTS.map((d) => [d.ke
 /** The company named in the address (?company=), if this model ran it; else every company. */
 export function companyFromQuery(entry: EntryResult | undefined): string {
   const wanted = new URLSearchParams(location.search).get("company");
-  return wanted && entry?.tasks?.some((task) => task.id === wanted) ? wanted : ALL;
+  return wanted && entry?.companies?.some((row) => row.id === wanted) ? wanted : ALL;
 }
 
 export default function CompanyFigure({ version, entry, company, onCompanyChange, run, runError }: {
@@ -151,7 +151,7 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
   run?: CompanyRun; runError?: string;
 }) {
   const query = new URLSearchParams(location.search);
-  const tasks = [...(entry.tasks ?? [])].sort((a, b) => repoOf(a).localeCompare(repoOf(b)));
+  const rows = [...(entry.companies ?? [])].sort((a, b) => repoOf(a).localeCompare(repoOf(b)));
   const setCompany = onCompanyChange;
   const [department, setDepartment] = useState(() => {
     const wanted = query.get("department");
@@ -167,10 +167,10 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
     history.replaceState(null, "", `${location.pathname}?${next}`);
   }, [company, department]);
 
-  const task = tasks.find((t) => t.id === company);
+  const row = rows.find((t) => t.id === company);
   const dep = DEPARTMENTS.find((d) => d.key === department)!;
   const lit = new Set(EVENTS.find((e) => e.key === event)?.departments ?? []);
-  const eventCount = (key: string) => (company === ALL ? tasks : task ? [task] : [])
+  const eventCount = (key: string) => (company === ALL ? rows : row ? [row] : [])
     .reduce((sum, t) => sum + (t.events?.[key] ?? 0), 0);
   const memory = departmentScore(entry, company, "memory");
 
@@ -191,10 +191,10 @@ export default function CompanyFigure({ version, entry, company, onCompanyChange
         <Icon name="company" size={22} />
         <label className="cf-select"><span className="sr-only">Company</span>
           <select aria-label="Company" value={company} onChange={(e) => setCompany(e.target.value)}>
-            {tasks.map((t) => <option key={t.id} value={t.id}>{repoOf(t)}</option>)}
+            {rows.map((t) => <option key={t.id} value={t.id}>{repoOf(t)}</option>)}
           </select>
         </label>
-        {task && <a className="cf-repo" href={`https://github.com/${repoOf(task)}`} target="_blank" rel="noreferrer">GitHub ↗</a>}
+        {row && <a className="cf-repo" href={`https://github.com/${repoOf(row)}`} target="_blank" rel="noreferrer">GitHub ↗</a>}
       </div>
 
       <div className="cf-pair">

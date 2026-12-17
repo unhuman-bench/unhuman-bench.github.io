@@ -1,11 +1,11 @@
 import { freshDataUrl } from "./site-refresh";
-import type { UsageKey } from "./tasks";
+import type { UsageKey } from "./company-selection";
 import type { EntryResult, Metric } from "./types";
 
 export const USAGE_COLUMNS: { key: UsageKey; label: string; description: string }[] = [
-  { key: "factorySeconds", label: "Time / task", description: "Average factory runtime per task run, including all its episodes and excluding hidden evaluation." },
-  { key: "totalTokens", label: "Tokens / task", description: "Average prompt and completion tokens per task run, including all its episodes." },
-  { key: "costUsd", label: "Cost / task", description: "Average recorded USD cost per task run, including all its episodes. — means cost was not recorded." },
+  { key: "factorySeconds", label: "Time / company", description: "Average factory runtime per company run, including all its episodes and excluding hidden evaluation." },
+  { key: "totalTokens", label: "Tokens / company", description: "Average prompt and completion tokens per company run, including all its episodes." },
+  { key: "costUsd", label: "Cost / company", description: "Average recorded USD cost per company run, including all its episodes. — means cost was not recorded." },
 ];
 
 export function formatUsage(value: number | null, key: UsageKey): string {

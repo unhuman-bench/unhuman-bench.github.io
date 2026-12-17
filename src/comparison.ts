@@ -9,15 +9,15 @@ export function writeComparison(params: URLSearchParams, key: string, values: st
   for (const value of values.length ? values : [""]) params.append(key, value);
 }
 
-/** Keep shared links to the former task tab working at its new location. */
-export function comparisonPageHref(params: URLSearchParams, fallbackTask?: string | null): string {
+/** Keep shared links to the former company tab working at its new location. */
+export function comparisonPageHref(params: URLSearchParams, fallbackCompany?: string | null): string {
   const next = new URLSearchParams(params);
-  if (next.get("allTasks") === "1") next.delete("tasks");
-  else if (!next.has("tasks")) {
-    const task = next.get("task") ?? fallbackTask;
-    if (task) next.set("tasks", task);
+  if (next.get("allCompanies") === "1") next.delete("companies");
+  else if (!next.has("companies")) {
+    const company = next.get("company") ?? fallbackCompany;
+    if (company) next.set("companies", company);
   }
-  for (const key of ["tab", "allTasks", "task", "model", "architecture", "run", "provider", "seed", "episode", "file"]) next.delete(key);
+  for (const key of ["tab", "allCompanies", "company", "model", "architecture", "run", "provider", "seed", "episode", "file"]) next.delete(key);
   next.set("view", "compare");
   return `./?${next}`;
 }

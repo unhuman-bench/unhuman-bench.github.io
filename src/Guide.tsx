@@ -151,7 +151,7 @@ export function Guide({ metrics, episodes, companies = false }: { metrics: Metri
         <p>
           Use Models to choose which models to compare, and Metrics to choose the score or usage columns you
           want to see. Both architectures are included for each selected model when available. Selecting a
-          single metric sorts by that metric. Your choices stay in the URL and carry across tasks.
+          single metric sorts by that metric. Your choices stay in the URL and carry across companies.
         </p>
         <p>
           Click a column heading to sort. Sorting does not change the overall rank; tied scores share a rank.
@@ -164,22 +164,23 @@ export function Guide({ metrics, episodes, companies = false }: { metrics: Metri
         </p>
         <h3>Time, tokens, and cost</h3>
         <p>
-          These columns show averages per task run, including all of that task's episodes. Time covers the software factory's work and excludes the hidden
+          These columns show averages per company run, including all of that company's episodes. Time covers the software factory's work and excludes the hidden
           evaluation. Tokens include prompt and completion tokens. Cost is the recorded dollar cost in USD.
           A dash means the measurement was not recorded for every episode, not that it was zero.
         </p>
-        <h3>Individual tasks</h3>
+        <h3>Individual companies</h3>
         <p>
-          Choose a task from the task selector to compare models on that scenario. All four metrics, counts, ranks,
-          time, tokens, cost, and positioning plots update to the selected task. A task is one scenario containing a
-          sequence of episodes. If it was run with several seeds, usage is averaged across those runs and scores
-          use the combined episode counts. Models without a result for that task are omitted.
+          Open Filters and choose one or more companies under Companies to compare models on them. Every metric, count,
+          rank, time, token and cost figure, and the positioning chart, update to the selected companies; in the
+          Company Autonomy Index a selected company that a model did not finish counts 0. If a company was run with
+          several seeds, usage is averaged across those runs and scores use the combined counts. Models without a
+          result for any selected company are omitted.
         </p>
-        <p>Select All tasks to return to the full benchmark. The task selection is included in the page URL.</p>
+        <p>Select All companies to return to the full benchmark. The company selection is included in the page URL.</p>
         <p>
-          Open Tasks to browse the contract, episode specifications, and source folders. Click any model name
-          to open its results page and switch tasks or architectures. Model answers include time and
-          tokens for both the complete task run and each episode, plus recorded tests and downloadable files.
+          Open Companies to browse the contract, episode specifications, and source folders. Click any model name
+          to open its results page and switch companies or architectures. Model answers include time and
+          tokens for both the complete company run and each episode, plus recorded tests and downloadable files.
           Reference solutions and oracle tests are available in Files; models did not see these during evaluation.
         </p>
         <p>
@@ -198,7 +199,24 @@ export function Guide({ metrics, episodes, companies = false }: { metrics: Metri
 
       <section id="guide-positioning">
         <h2>Positioning</h2>
-        <p>Each dot is a model and architecture. Select its name in the legend to hide or show it in both plots.</p>
+        {companies ? <>
+          <p>
+            One chart holds every model. Each small dot is one company a model ran; each large marker is the model, with
+            its 95% interval. Up means a higher Company Autonomy Index (CAI); right means the company's weakest department
+            is closer to what the real team did (0 = nobody at work, 1 = the real team).
+          </p>
+          <h3>Autonomy levels</h3>
+          <p>
+            A company's level is set by its weakest department, because a company runs alone only if every department is
+            done. <strong>L0 harmful</strong>: CAI below 0, worse off than with nobody at work. <strong>L1 assisting</strong>:
+            some department is less than half done, so people must still staff it. <strong>L2 partial autonomy</strong>: every
+            department is at least half done. <strong>L3 runs the company alone</strong>: every department closes at least 95%
+            of the gap (the bar the quality gate sets for the real team itself) and nothing is harmed. A model runs the
+            companies alone when 95% of them reach L3. The levels do not depend on how many departments there are, so they keep
+            their meaning when a release adds one.
+          </p>
+        </> : <p>Each dot is a model and architecture. Select its name in the legend to hide or show it in both plots.</p>}
+        {!companies && <>
         <h3>Validator space: FAR and FRR</h3>
         <p>
           The bottom-left corner combines low false acceptance with low false rejection. Moving right means more
@@ -210,6 +228,7 @@ export function Guide({ metrics, episodes, companies = false }: { metrics: Metri
           A high UADR alongside a high FAR means the model delivers correct work but also releases incorrect changes.
         </p>
         <p>The shaded zones divide each axis at 50%. They are visual guides, not pass/fail thresholds. The dashed circle marks the preferred corner.</p>
+        </>}
       </section>
     </main>
   );

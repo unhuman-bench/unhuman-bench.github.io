@@ -1,5 +1,5 @@
 import type { BenchmarkVersion } from "./types";
-import type { RunSummary } from "./task-browser-types";
+import type { RunSummary } from "./company-browser-types";
 
 export function modelIdentity(name: string) {
   const [model, ...parts] = name.split(" · ");

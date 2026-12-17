@@ -71,12 +71,12 @@ export default function Companies() {
   return <div className="page leaderboard-page companies-page">
     <SiteHeader name="Unhuman Bench" theme={theme}
       onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      guideHref={`./companies.html?version=v0.5&company=${encodeURIComponent(company?.id ?? catalog.data?.[0]?.id ?? '')}&tab=code&file=public%2FHANDBOOK.md`}>
-      <div className="benchmark-select"><select aria-label="Benchmark version" value="v0.5" onChange={event => { window.location.href = `./?version=${encodeURIComponent(event.target.value)}&view=tasks`; }}>
+      guideHref={`./example.html?version=v0.5&company=${encodeURIComponent(company?.id ?? catalog.data?.[0]?.id ?? '')}&tab=code&file=public%2FHANDBOOK.md`}>
+      <div className="benchmark-select"><select aria-label="Benchmark version" value="v0.5" onChange={event => { window.location.href = `./?version=${encodeURIComponent(event.target.value)}&view=companies`; }}>
         <option value="v0.5">v0.5 · Example</option>{results.benchmarks[0].versions.map(version => <option key={version.id} value={version.id}>{version.label}</option>)}
       </select></div>
-      <ViewSelector value="tasks" onChange={view => {
-        if (view === 'tasks') update({ company: '', event: '' });
+      <ViewSelector value="companies" onChange={view => {
+        if (view === 'companies') update({ company: '', event: '' });
         else window.location.href = `./?version=v0.5&view=${view}`;
       }} />
     </SiteHeader>

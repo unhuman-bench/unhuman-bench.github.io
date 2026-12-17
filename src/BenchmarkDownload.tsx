@@ -1,7 +1,7 @@
 import downloadsJson from "./data/downloads.json";
 import "./run-benchmark.css";
 
-export const downloads: Record<string, { file: string; bytes: number; sha256: string; tasks: number; episodes: number }> = downloadsJson;
+export const downloads: Record<string, { file: string; bytes: number; sha256: string; companies: number; episodes: number }> = downloadsJson;
 
 export function DownloadBenchmark({ versionId }: { versionId: string }) {
   const release = downloads[versionId];

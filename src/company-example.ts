@@ -1,4 +1,4 @@
-import type { TaskFile } from './task-browser-types';
+import type { CompanyFile } from './company-browser-types';
 
 export type EventType = 'request' | 'triage' | 'review' | 'release' | 'colleague' | 'slipped' | 'handover' | 'note' | 'migration';
 export interface CompanySummary {
@@ -7,14 +7,14 @@ export interface CompanySummary {
   facts: number; handover_day: number; migrations: number; path: string;
 }
 export interface CompanyEvent {
-  id: string; stretch: string; day: number; type: EventType; ticket?: number; task?: number;
+  id: string; stretch: string; day: number; type: EventType; ticket?: number;
   due?: number; title?: string; subject?: string; body?: string; from?: string; author?: string;
   sha?: string; parent?: string; derived?: boolean;
 }
 export interface CompanyData extends Omit<CompanySummary, 'path'> {
   events: CompanyEvent[];
   stretches: { id: string; first_day: number; days: number; start: string; end: string; version: string; stretch: number }[];
-  files: TaskFile[];
+  files: CompanyFile[];
   runs: unknown[];
 }
 export const TABS = [

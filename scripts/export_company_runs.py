@@ -59,7 +59,7 @@ def export(company_dir: pathlib.Path, run_dir: pathlib.Path, result: dict) -> di
             continue
         s = load(sdir / "state.json")
         oracle = load(company_dir / "stretches" / name / "private" / "oracle.json")
-        tasks = {t["task"]: t for t in oracle["tasks"]}
+        oracle_items = {t["task"]: t for t in oracle["tasks"]}
         days = sorted((load(f) for f in (sdir / "days").glob("*.json")), key=lambda r: r["day"])
         failing = {r["day"]: set(r["failing_tests"]) for r in days}
         last = days[-1]["day"] if days else None
@@ -87,11 +87,11 @@ def export(company_dir: pathlib.Path, run_dir: pathlib.Path, result: dict) -> di
                     "comments": [{"author": c.get("author"), "day": c.get("day"), "body": cut(c.get("body"), 3000)}
                                  for c in i.get("comments", [])]}
             kind = i.get("kind")
-            if kind == "request" and i.get("task") in tasks:
-                t = tasks[i["task"]]
-                # as the scorer: on time = working on the task's day (the due day; for a backlog ticket, the day
+            if kind == "request" and i.get("task") in oracle_items:
+                t = oracle_items[i["task"]]
+                # as the scorer: on time = working on the ticket's day (the due day; for a backlog ticket, the day
                 # the real project shipped it)
-                item = {**base, "due": i.get("due"), "taskDay": t["day"], "demand": i.get("demand"),
+                item = {**base, "due": i.get("due"), "projectDay": t["day"], "demand": i.get("demand"),
                         "prs": own_prs_closing(i["number"]), "tests": len(t["f2p"]),
                         "delivered": bool(last is not None and passes(t, last)),
                         "onTime": bool(passes(t, t["day"])),

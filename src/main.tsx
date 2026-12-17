@@ -10,11 +10,11 @@ installHints();
 
 const Companies = lazy(() => import("./Companies"));
 const params = new URLSearchParams(window.location.search);
-// v0.5 company results live on tasks.html (App); the company example keeps its own page
-if (params.get("version") === "v0.5" && params.get("view") === "tasks" && !window.location.pathname.endsWith("/companies.html")) {
-  window.location.replace(`./tasks.html?version=v0.5`);
+// v0.5 company results live on companies.html (App); the company example keeps its own page
+if (params.get("version") === "v0.5" && params.get("view") === "companies" && !window.location.pathname.endsWith("/example.html")) {
+  window.location.replace(`./companies.html?version=v0.5`);
 }
-const isCompanyExample = window.location.pathname.endsWith("/companies.html");
+const isCompanyExample = window.location.pathname.endsWith("/example.html");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

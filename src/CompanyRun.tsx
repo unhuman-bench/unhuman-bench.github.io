@@ -159,7 +159,7 @@ function Tickets({ run, items, backlog }: { run: CompanyRun; items: Any[]; backl
       const mine = (r.comments as Any[]).filter((c) => c.author === "you");
       return <Row key={`${r.stretch}-${r.number}`} icon={r.delivered ? "issueDone" : "issueMissed"} iconTone={r.delivered ? "ok" : "bad"}
         title={r.title}
-        meta={<>#{r.number} · day {r.opened} → {backlog ? `real project shipped it day ${r.taskDay} · demand ${r.demand ?? 1}` : `due day ${r.due ?? r.taskDay}`}
+        meta={<>#{r.number} · day {r.opened} → {backlog ? `real project shipped it day ${r.projectDay} · demand ${r.demand ?? 1}` : `due day ${r.due ?? r.projectDay}`}
           {r.prs.map((n: number) => { const p = prOf(run, n); return p ? <PrChip key={n} pr={p} /> : null; })}
           {!r.prs.length && <span className="gh-chip is-muted">no pull request</span>}
           {mine.length > 0 && <span className="gh-chip is-muted"><Octicon name="comment" />{mine.length}</span>}</>}

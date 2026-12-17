@@ -3,7 +3,7 @@
     "file": "unhuman-bench-v0.3.zip",
     "bytes": 8306744,
     "sha256": "3843d7db20b82017edbc062a49de999836e79038cff21b7e32c6223462d39fc4",
-    "tasks": 60,
+    "companies": 60,
     "episodes": 300
   }
 }

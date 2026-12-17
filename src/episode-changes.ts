@@ -1,5 +1,5 @@
 import { structuredPatch, type StructuredPatch, type StructuredPatchHunk } from "diff";
-import type { RecordedEpisode, TaskDetail } from "./task-browser-types";
+import type { RecordedEpisode, CompanyDetail } from "./company-browser-types";
 
 export interface EpisodeBaseline { files: Record<string, string>; label: string }
 export interface FileChange {
@@ -8,17 +8,17 @@ export interface FileChange {
   additions: number; deletions: number; patch: StructuredPatch;
 }
 
-export function episodeBaseline(task: TaskDetail, episodes: RecordedEpisode[], episodeId: string): EpisodeBaseline | null {
-  const index = task.episodes.findIndex((episode) => episode.id === episodeId);
+export function episodeBaseline(company: CompanyDetail, episodes: RecordedEpisode[], episodeId: string): EpisodeBaseline | null {
+  const index = company.episodes.findIndex((episode) => episode.id === episodeId);
   if (index < 0) return null;
-  const prefix = `${(task.starter ?? "starter").replace(/\/$/, "")}/`;
-  const starter = task.files.filter((file) => file.path.startsWith(prefix));
+  const prefix = `${(company.starter ?? "starter").replace(/\/$/, "")}/`;
+  const starter = company.files.filter((file) => file.path.startsWith(prefix));
   if (!starter.length) return null;
   let baseline: EpisodeBaseline | null = {
     files: Object.fromEntries(starter.map((file) => [file.path.slice(prefix.length), file.content])),
     label: "Starter files",
   };
-  for (const prior of task.episodes.slice(0, index)) {
+  for (const prior of company.episodes.slice(0, index)) {
     const record = episodes.find((episode) => episode.episode === prior.id);
     if (!record || (record.decision !== "accept" && record.decision !== "reject")) baseline = null;
     else if (record.decision === "accept") baseline = record.trace?.final_code

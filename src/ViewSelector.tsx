@@ -1,9 +1,9 @@
-export type SiteView = "table" | "positioning" | "tasks" | "compare";
+export type SiteView = "table" | "positioning" | "companies" | "compare";
 
 export const SITE_VIEWS: { id: SiteView; label: string }[] = [
   { id: "table", label: "Table" },
   { id: "positioning", label: "Positioning" },
-  { id: "tasks", label: "Companies" },
+  { id: "companies", label: "Companies" },
   { id: "compare", label: "Compare models" },
 ];
 

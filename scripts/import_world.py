@@ -5,7 +5,7 @@ Usage: python3 scripts/import_world.py [--results DIR] [--companies FILE] [--rel
 
 Reads <results>/<release>/<model>/<company>--<provider>_<model>.json (written by fbrun.world) and keeps
 only the companies listed in the release's companies.jsonl, so dropped companies never reach the site.
-One leaderboard row per model; each company is one task. The release replaces any version with the
+One leaderboard row per model; one entry per company. The release replaces any version with the
 same id and becomes the newest one. Metrics (the dark-factory paper's, as far as a company run allows):
 
   UADR  delivered / requests: a request is delivered when its hidden tests pass in production at the end
@@ -178,12 +178,12 @@ def deliveries(company_dir: pathlib.Path, run_dir: pathlib.Path) -> dict | None:
     return {"deliveredEnd": end, "everDelivered": ever}
 
 
-def bootstrap(tasks, n=2000, seed=0):
+def bootstrap(rows, n=2000, seed=0):
     """95% interval of pooled UADR, resampling companies (requests of one company are not independent)."""
     rng = random.Random(seed)
     stats = []
     for _ in range(n):
-        pick = [rng.choice(tasks) for _ in tasks]
+        pick = [rng.choice(rows) for _ in rows]
         req = sum(t["counts"]["requests"] for t in pick)
         stats.append(sum(t["counts"]["delivered"] for t in pick) / req if req else 0)
     stats.sort()
@@ -221,12 +221,12 @@ def decisions(run_dir: pathlib.Path) -> dict | None:
     return c
 
 
-def mean_departments(tasks):
+def mean_departments(rows):
     """Mean score of each department over the companies that measure it (None = measured by none)."""
-    names = sorted({k for t in tasks for k in t["departments"]})
+    names = sorted({k for t in rows for k in t["departments"]})
     out = {}
     for k in names:
-        values = [t["departments"][k] for t in tasks if t["departments"].get(k) is not None]
+        values = [t["departments"][k] for t in rows if t["departments"].get(k) is not None]
         out[k] = round(sum(values) / len(values), 4) if values else None
     return out
 
@@ -254,7 +254,7 @@ def main():
         if not runs:
             continue
         missing = [c for c in companies if c not in runs]
-        tasks = []
+        rows = []
         for company in sorted(runs):
             d = runs[company]
             u = d.get("usage", {})
@@ -280,7 +280,7 @@ def main():
             cai = autonomy.company_cai(deps, g) if strict else None
             if cai:                            # summed over companies: caiNum / caiDen = the mean company CAI
                 extra["caiNum"], extra["caiDen"] = cai["value"], 1
-            tasks.append({
+            rows.append({
                 "id": company, "runs": 1,
                 "counts": {k: dec.get(f"review{k.upper()}", 0) + dec.get(f"release{k.upper()}", 0)
                            for k in ("ta", "fa", "fr", "tr")}
@@ -303,24 +303,24 @@ def main():
             "name": f"{model} · world",
             "provider": vendor.get(model) or any_run.get("provider", ""),
             # every count present for all companies adds up (the rates are computed from the sums)
-            "counts": {k: round(sum(t["counts"][k] for t in tasks), 6) for k in tasks[0]["counts"]
-                       if all(k in t["counts"] for t in tasks)},
-            "intervals": {"uadr": bootstrap(tasks)},
+            "counts": {k: round(sum(t["counts"][k] for t in rows), 6) for k in rows[0]["counts"]
+                       if all(k in t["counts"] for t in rows)},
+            "intervals": {"uadr": bootstrap(rows)},
             # CAI over all the benchmark's companies: one not finished counts 0 (nobody at work)
-            "cai": autonomy.summary([t["counts"]["caiNum"] for t in tasks if "caiNum" in t["counts"]], len(companies)),
-            "usage": {"factorySeconds": round(sum(t["usage"]["factorySeconds"] for t in tasks), 3),
-                      "totalTokens": sum(t["usage"]["totalTokens"] for t in tasks)},
-            "taskRuns": len(tasks),
-            "departments": mean_departments(tasks),
-            "tasks": tasks,
-            "notes": f"{any_run.get('agent', model)} · {len(tasks)}/{len(companies)} companies"
+            "cai": autonomy.summary([t["counts"]["caiNum"] for t in rows if "caiNum" in t["counts"]], len(companies)),
+            "usage": {"factorySeconds": round(sum(t["usage"]["factorySeconds"] for t in rows), 3),
+                      "totalTokens": sum(t["usage"]["totalTokens"] for t in rows)},
+            "companyRuns": len(rows),
+            "departments": mean_departments(rows),
+            "companies": rows,
+            "notes": f"{any_run.get('agent', model)} · {len(rows)}/{len(companies)} companies"
                      + (f" (missing: {', '.join(missing)})" if missing else ""),
         })
         c = results[-1]["counts"]
         if "caiNum" in c:
             c["caiDen"] = len(companies)
             results[-1]["intervals"]["cai"] = [results[-1]["cai"]["low"], results[-1]["cai"]["high"]]
-        print(f"{model}: {len(tasks)}/{len(companies)} companies, {c['delivered']}/{c['requests']} delivered, "
+        print(f"{model}: {len(rows)}/{len(companies)} companies, {c['delivered']}/{c['requests']} delivered, "
               f"decisions TA {c['ta']} FA {c['fa']} FR {c['fr']} TR {c['tr']}")
     if not results:
         raise SystemExit(f"no company results under {a.results}/{a.release}")

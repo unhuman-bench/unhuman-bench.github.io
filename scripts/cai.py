@@ -132,13 +132,13 @@ def strict_counts(run_dir: pathlib.Path, company_dir: pathlib.Path) -> dict | No
         oracle = company_dir / "stretches" / names[k] / "private" / "oracle.json" if k < len(names) else None
         if oracle is None or not oracle.exists():
             return None
-        o_tasks = {t["task"]: t for t in json.loads(oracle.read_text())["tasks"]}
-        demand = {t["task"]: t.get("demand", 1) for t in o_tasks.values() if t["role"] == "request"}
+        oracle_items = {t["task"]: t for t in json.loads(oracle.read_text())["tasks"]}
+        demand = {t["task"]: t.get("demand", 1) for t in oracle_items.values() if t["role"] == "request"}
         closed = {n for m in s["merged"] for n in m.get("closes", [])}
         shipped = {}
         for n, i in s["issues"].items():
             if i.get("kind") == "request" and int(n) in closed:
-                if works(o_tasks.get(i.get("task"), {}).get("f2p", [])):
+                if works(oracle_items.get(i.get("task"), {}).get("f2p", [])):
                     shipped[int(n)] = demand.get(i.get("task"), 1)
         told = {n for p in judged for n in p["true"]} & set(shipped)
         c["reach_all"] += sum(shipped.values())

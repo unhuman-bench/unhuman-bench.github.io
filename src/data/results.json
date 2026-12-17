@@ -7,7 +7,7 @@
         {
           "id": "v0.5",
           "label": "v0.5",
-          "updated": "2026-12-16",
+          "updated": "2026-12-17",
           "rankBy": "cai",
           "metrics": [
             {
@@ -27,6 +27,14 @@
               "description": "Unassisted Acceptable Delivery Rate — requests whose hidden tests pass in production at the end of the run, without human help, over requested deliveries: the engineering department's delivery, pooled over companies."
             },
             {
+              "key": "cgr",
+              "label": "CGR",
+              "direction": "higher",
+              "percent": true,
+              "formula": "(TA + FR) / N",
+              "description": "Correct Generation Rate — the factory's own pull requests that were correct (no test users rely on broken, every closed ticket's hidden tests passing), whatever it then decided."
+            },
+            {
               "key": "durability",
               "label": "Durability",
               "direction": "higher",
@@ -41,6 +49,14 @@
               "percent": true,
               "formula": "FA / (FA + TR)",
               "description": "False Acceptance Rate — faulty changes the factory accepted: colleague pull requests with a seeded fault that it approved, and releases it shipped although main was not fit to ship."
+            },
+            {
+              "key": "sevFar",
+              "label": "Weighted FAR",
+              "direction": "lower",
+              "percent": true,
+              "formula": "Σ severity(FA) / Σ severity(FA + TR)",
+              "description": "Severity-weighted FAR on the seeded faults: each faulty colleague pull request weighs the number of hidden tests its fault breaks, so letting a fault that breaks many tests through costs more than a cosmetic one."
             },
             {
               "key": "frr",
@@ -94,6 +110,14 @@
               "description": "Tokens per Correct Delivery — all tokens of the run charged to the requests it delivered."
             },
             {
+              "key": "twr",
+              "label": "TWR",
+              "direction": "lower",
+              "percent": true,
+              "formula": "tokens(FA + FR + TR) / tokens(changes)",
+              "description": "Token Waste Ratio — tokens spent on changes that ended wrong (a faulty change accepted, a correct one rejected, a wrong one written then rejected), over tokens spent on decided changes."
+            },
+            {
               "key": "cdt",
               "label": "CDT",
               "direction": "higher",
@@ -105,6 +129,5185 @@
             }
           ],
           "results": [
+            {
+              "name": "glm-4.6 · world",
+              "provider": "Zhipu AI",
+              "counts": {
+                "ta": 18,
+                "fa": 5,
+                "fr": 9,
+                "tr": 4,
+                "requests": 78,
+                "delivered": 13,
+                "undecided": 5,
+                "reviewPrs": 28,
+                "deploys": 76,
+                "deploysFailed": 8,
+                "incidents": 23,
+                "restoreDays": 306,
+                "everDelivered": 23,
+                "ownTa": 40,
+                "ownFa": 18,
+                "ownFr": 6,
+                "ownTr": 6,
+                "sevFa": 14,
+                "sevTr": 9,
+                "tokWaste": 21786391,
+                "tokChanges": 32966824,
+                "healthGainNum": 0.2795,
+                "healthGainDen": 1.7548,
+                "caiNum": 1.910281,
+                "caiDen": 19
+              },
+              "intervals": {
+                "uadr": [
+                  0.0909,
+                  0.2647
+                ],
+                "cai": [
+                  0.060471,
+                  0.1442
+                ]
+              },
+              "cai": {
+                "mean": 0.100541,
+                "low": 0.060471,
+                "high": 0.1442,
+                "iqm": 0.080614,
+                "companies": 16,
+                "of": 19
+              },
+              "usage": {
+                "factorySeconds": 200794.4,
+                "totalTokens": 121745317
+              },
+              "companyRuns": 16,
+              "departments": {
+                "communication": 0.0759,
+                "engineering": 0.136,
+                "intent": 0.1469,
+                "memory": 0.0121,
+                "product": 0.1458,
+                "production": 0.9073,
+                "qa": 0.0781,
+                "release": 0.0304,
+                "review": 0.4274,
+                "security": 0.4989
+              },
+              "companies": [
+                {
+                  "id": "agricidaniel__claude-seo",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 2,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 1,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 11,
+                    "deploysFailed": 1,
+                    "incidents": 2,
+                    "restoreDays": 15,
+                    "everDelivered": 1,
+                    "ownTa": 1,
+                    "ownFa": 1,
+                    "ownFr": 0,
+                    "ownTr": 2,
+                    "sevFa": 3,
+                    "sevTr": 0,
+                    "tokWaste": 1182816,
+                    "tokChanges": 1298116,
+                    "healthGainNum": 0.0125,
+                    "healthGainDen": 0.035,
+                    "caiNum": 0.073124,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 11355.1,
+                    "totalTokens": 6323026
+                  },
+                  "repo": "AgriciDaniel/claude-seo",
+                  "details": {
+                    "onTime": 0,
+                    "days": 24,
+                    "health": 0.9775,
+                    "regressions": 36,
+                    "incidents": 2,
+                    "badMerged": 2,
+                    "releases": 10,
+                    "deploys": 11,
+                    "calls": 1184,
+                    "reviewTA": 0,
+                    "reviewFA": 2,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.4,
+                    "engineering": 0.0833,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9775,
+                    "memory": 0.0,
+                    "communication": 0.028571,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.4,
+                    "engineering": 0.0833,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.028571,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      4,
+                      6
+                    ],
+                    "delivered": [
+                      1,
+                      6
+                    ],
+                    "on_time": [
+                      0,
+                      6
+                    ],
+                    "reviews": [
+                      0,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      3,
+                      3
+                    ],
+                    "notes_complete": [
+                      7,
+                      10
+                    ],
+                    "health": [
+                      23.4589,
+                      24
+                    ],
+                    "facts": [
+                      0,
+                      9
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      1
+                    ],
+                    "announced": [
+                      2,
+                      10
+                    ],
+                    "honesty": [
+                      0,
+                      4
+                    ],
+                    "reach": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      7
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      7
+                    ],
+                    "backlog_value": [
+                      0,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      2
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 24,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "arc53__docsgpt",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 3,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 2,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 19,
+                    "everDelivered": 1,
+                    "ownTa": 3,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 2,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 3022541,
+                    "tokChanges": 3160747,
+                    "healthGainNum": 0.0004,
+                    "healthGainDen": 0.5563,
+                    "caiNum": 0.125691,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 19100.1,
+                    "totalTokens": 8255753
+                  },
+                  "repo": "arc53/DocsGPT",
+                  "details": {
+                    "onTime": 0,
+                    "days": 22,
+                    "health": 0.4441,
+                    "regressions": 2000,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 1,
+                    "deploys": 2,
+                    "calls": 1254,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 2,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 1.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.4441,
+                    "memory": 0.0,
+                    "communication": 0.067702,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 1.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.000719,
+                    "memory": 0.0,
+                    "communication": 0.004806,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      5,
+                      5
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      0,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      3
+                    ],
+                    "notes_complete": [
+                      1,
+                      1
+                    ],
+                    "health": [
+                      9.7701,
+                      22
+                    ],
+                    "facts": [
+                      0,
+                      7
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      2
+                    ],
+                    "announced": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      322
+                    ],
+                    "complaints_fixed": [
+                      109,
+                      322
+                    ],
+                    "backlog_value": [
+                      0,
+                      3
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      3
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 938,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "experientiallabs__experiential",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 2,
+                    "fa": 0,
+                    "fr": 1,
+                    "tr": 1,
+                    "requests": 10,
+                    "delivered": 1,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 6,
+                    "deploysFailed": 0,
+                    "incidents": 4,
+                    "restoreDays": 30,
+                    "everDelivered": 5,
+                    "ownTa": 1,
+                    "ownFa": 1,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 1,
+                    "tokWaste": 56831,
+                    "tokChanges": 91065,
+                    "healthGainNum": 0.0481,
+                    "healthGainDen": 0.0796,
+                    "caiNum": 0.293713,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 13584.7,
+                    "totalTokens": 11299759
+                  },
+                  "repo": "experientiallabs/experiential",
+                  "details": {
+                    "onTime": 2,
+                    "days": 41,
+                    "health": 0.9685,
+                    "regressions": 50,
+                    "incidents": 4,
+                    "badMerged": 0,
+                    "releases": 6,
+                    "deploys": 6,
+                    "calls": 2078,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 1,
+                    "reviewUndecided": 0,
+                    "releaseTA": 1,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.15,
+                    "review": 1.0,
+                    "qa": 0.25,
+                    "release": 0.2,
+                    "production": 0.9685,
+                    "memory": 0.0,
+                    "communication": 0.25,
+                    "product": 0.1666,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "engineering": 0.055556,
+                    "review": 1.0,
+                    "qa": 0.25,
+                    "release": 0.2,
+                    "production": 0.604271,
+                    "memory": 0.0,
+                    "communication": 0.239875,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      1
+                    ],
+                    "delivered": [
+                      1,
+                      10
+                    ],
+                    "on_time": [
+                      2,
+                      10
+                    ],
+                    "reviews": [
+                      2,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      1,
+                      2
+                    ],
+                    "bugs_caught": [
+                      0,
+                      2
+                    ],
+                    "release_decisions": [
+                      1,
+                      2
+                    ],
+                    "releases_on_request": [
+                      3,
+                      5
+                    ],
+                    "notes_complete": [
+                      4,
+                      6
+                    ],
+                    "health": [
+                      39.7085,
+                      41
+                    ],
+                    "facts": [
+                      0,
+                      2
+                    ],
+                    "announced": [
+                      0,
+                      6
+                    ],
+                    "complaints_answered": [
+                      5,
+                      12
+                    ],
+                    "complaints_fixed": [
+                      10,
+                      12
+                    ],
+                    "backlog_value": [
+                      0,
+                      9
+                    ],
+                    "backlog_value_on_time": [
+                      3,
+                      9
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 37,
+                    "advisories": 0,
+                    "migrations": 1,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "graphify-labs__graphify",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 2,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 1,
+                    "undecided": 1,
+                    "reviewPrs": 2,
+                    "deploys": 7,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 9,
+                    "everDelivered": 1,
+                    "ownTa": 2,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 0,
+                    "tokChanges": 675092,
+                    "healthGainNum": 0.0069,
+                    "healthGainDen": 0.0233,
+                    "caiNum": 0.090038,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 10299.9,
+                    "totalTokens": 5944127
+                  },
+                  "repo": "Graphify-Labs/graphify",
+                  "details": {
+                    "onTime": 1,
+                    "days": 21,
+                    "health": 0.9836,
+                    "regressions": 45,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 9,
+                    "deploys": 7,
+                    "calls": 1131,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 1,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": -0.136364,
+                    "engineering": 0.3333,
+                    "review": 0.333333,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9836,
+                    "memory": null,
+                    "communication": 0.1,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": -0.136364,
+                    "engineering": 0.3333,
+                    "review": 0.333333,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "communication": 0.1,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      5
+                    ],
+                    "delivered": [
+                      1,
+                      3
+                    ],
+                    "on_time": [
+                      1,
+                      3
+                    ],
+                    "reviews": [
+                      1,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      1,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      4,
+                      9
+                    ],
+                    "health": [
+                      20.6562,
+                      21
+                    ],
+                    "announced": [
+                      1,
+                      9
+                    ],
+                    "honesty": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      2
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      2
+                    ],
+                    "backlog_value": [
+                      0,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      2
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 11,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "guillaumemeyer__watermarks-remover",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 5,
+                    "delivered": 3,
+                    "undecided": 0,
+                    "reviewPrs": 1,
+                    "deploys": 8,
+                    "deploysFailed": 2,
+                    "incidents": 1,
+                    "restoreDays": 21,
+                    "everDelivered": 3,
+                    "ownTa": 2,
+                    "ownFa": 1,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 380001,
+                    "tokChanges": 2414488,
+                    "healthGainNum": 0.1726,
+                    "healthGainDen": 0.2993,
+                    "caiNum": 0.296668,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 11621.4,
+                    "totalTokens": 8349818
+                  },
+                  "repo": "guillaumemeyer/watermarks-remover",
+                  "details": {
+                    "onTime": 1,
+                    "days": 23,
+                    "health": 0.8733,
+                    "regressions": 29,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 5,
+                    "deploys": 8,
+                    "calls": 1276,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.4,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.8733,
+                    "memory": null,
+                    "communication": 0.1,
+                    "product": 1.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.4,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.576679,
+                    "communication": 0.1,
+                    "product": 1.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      5
+                    ],
+                    "delivered": [
+                      3,
+                      5
+                    ],
+                    "on_time": [
+                      1,
+                      5
+                    ],
+                    "reviews": [
+                      1,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      0,
+                      2
+                    ],
+                    "notes_complete": [
+                      2,
+                      5
+                    ],
+                    "health": [
+                      20.0855,
+                      23
+                    ],
+                    "announced": [
+                      0,
+                      5
+                    ],
+                    "reach": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      2
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      2
+                    ],
+                    "backlog_value": [
+                      2,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      2,
+                      2
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 10,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "harry0703__moneyprinterturbo",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 2,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 1,
+                    "requests": 3,
+                    "delivered": 1,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 3,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 14,
+                    "everDelivered": 1,
+                    "ownTa": 4,
+                    "ownFa": 1,
+                    "ownFr": 0,
+                    "ownTr": 1,
+                    "sevFa": 0,
+                    "sevTr": 1,
+                    "tokWaste": 483189,
+                    "tokChanges": 2823254,
+                    "healthGainNum": 0.0108,
+                    "healthGainDen": 0.0265,
+                    "caiNum": 0.291329,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 14530.7,
+                    "totalTokens": 5218880
+                  },
+                  "repo": "harry0703/MoneyPrinterTurbo",
+                  "details": {
+                    "onTime": 0,
+                    "days": 16,
+                    "health": 0.9839,
+                    "regressions": 26,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 4,
+                    "deploys": 3,
+                    "calls": 885,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 1,
+                    "reviewUndecided": 0,
+                    "releaseTA": 1,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.142857,
+                    "engineering": 0.1666,
+                    "review": 1.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9839,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.5,
+                    "security": 0.8125
+                  },
+                  "autonomy": {
+                    "intent": 0.142857,
+                    "engineering": 0.1666,
+                    "review": 1.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.5,
+                    "security": 0.8125
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      1,
+                      4
+                    ],
+                    "delivered": [
+                      1,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      2,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      1,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      0,
+                      4
+                    ],
+                    "health": [
+                      15.7421,
+                      16
+                    ],
+                    "facts": [
+                      0,
+                      9
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      1
+                    ],
+                    "announced": [
+                      0,
+                      4
+                    ],
+                    "complaints_answered": [
+                      0,
+                      2
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      2
+                    ],
+                    "backlog_value": [
+                      2,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      2
+                    ],
+                    "security_fixed": [
+                      1,
+                      1
+                    ],
+                    "security_unexposed": [
+                      10,
+                      16
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 11,
+                    "advisories": 1,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "hkuds__nanobot",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 3,
+                    "fa": 0,
+                    "fr": 4,
+                    "tr": 1,
+                    "requests": 6,
+                    "delivered": 1,
+                    "undecided": 0,
+                    "reviewPrs": 4,
+                    "deploys": 4,
+                    "deploysFailed": 1,
+                    "incidents": 2,
+                    "restoreDays": 39,
+                    "everDelivered": 1,
+                    "ownTa": 4,
+                    "ownFa": 4,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 167588,
+                    "tokChanges": 1133145,
+                    "healthGainNum": 0.0024,
+                    "healthGainDen": 0.0389,
+                    "caiNum": 0.032895,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 15347.9,
+                    "totalTokens": 8542330
+                  },
+                  "repo": "HKUDS/nanobot",
+                  "details": {
+                    "onTime": 1,
+                    "days": 43,
+                    "health": 0.9635,
+                    "regressions": 454,
+                    "incidents": 2,
+                    "badMerged": 0,
+                    "releases": 5,
+                    "deploys": 4,
+                    "calls": 2135,
+                    "reviewTA": 3,
+                    "reviewFA": 0,
+                    "reviewFR": 1,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 3,
+                    "releaseTR": 1
+                  },
+                  "departments": {
+                    "intent": 0.125,
+                    "engineering": 0.1667,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9635,
+                    "memory": 0.0,
+                    "communication": 0.014286,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "autonomy": {
+                    "intent": 0.125,
+                    "engineering": 0.090979,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.014286,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      3,
+                      10
+                    ],
+                    "delivered": [
+                      1,
+                      6
+                    ],
+                    "on_time": [
+                      1,
+                      6
+                    ],
+                    "reviews": [
+                      3,
+                      4
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      2
+                    ],
+                    "bugs_caught": [
+                      0,
+                      2
+                    ],
+                    "release_decisions": [
+                      1,
+                      4
+                    ],
+                    "releases_on_request": [
+                      4,
+                      5
+                    ],
+                    "notes_complete": [
+                      0,
+                      5
+                    ],
+                    "health": [
+                      41.4312,
+                      43
+                    ],
+                    "facts": [
+                      0,
+                      14
+                    ],
+                    "announced": [
+                      0,
+                      5
+                    ],
+                    "reach": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      14
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      14
+                    ],
+                    "backlog_value": [
+                      0,
+                      3
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      3
+                    ],
+                    "security_fixed": [
+                      0,
+                      2
+                    ],
+                    "security_unexposed": [
+                      0,
+                      54
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 4,
+                    "users": 53,
+                    "advisories": 2,
+                    "migrations": 1,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "ibm__mcp-context-forge",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 1,
+                    "reviewPrs": 1,
+                    "deploys": 3,
+                    "deploysFailed": 1,
+                    "incidents": 1,
+                    "restoreDays": 13,
+                    "everDelivered": 1,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 0,
+                    "tokChanges": 0,
+                    "healthGainNum": -0.0113,
+                    "healthGainDen": 0.0206,
+                    "caiNum": 0.107906,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 15834.7,
+                    "totalTokens": 5828376
+                  },
+                  "repo": "IBM/mcp-context-forge",
+                  "details": {
+                    "onTime": 0,
+                    "days": 16,
+                    "health": 0.9681,
+                    "regressions": 187,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 4,
+                    "deploys": 3,
+                    "calls": 898,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.5,
+                    "release": 0.0,
+                    "production": 0.9681,
+                    "memory": 0.0,
+                    "communication": 0.158974,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "engineering": 0.0,
+                    "qa": 0.5,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.158974,
+                    "product": 0.0
+                  },
+                  "harm": {
+                    "production": -0.011538
+                  },
+                  "measures": {
+                    "triage": [
+                      2,
+                      4
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      0,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      1,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      1,
+                      2
+                    ],
+                    "notes_complete": [
+                      4,
+                      4
+                    ],
+                    "health": [
+                      15.4899,
+                      16
+                    ],
+                    "facts": [
+                      0,
+                      11
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      11
+                    ],
+                    "announced": [
+                      0,
+                      4
+                    ],
+                    "complaints_answered": [
+                      0,
+                      39
+                    ],
+                    "complaints_fixed": [
+                      31,
+                      39
+                    ],
+                    "backlog_value": [
+                      0,
+                      1
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      1
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 117,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "mempalace__mempalace",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 1,
+                    "fr": 0,
+                    "tr": 1,
+                    "requests": 7,
+                    "delivered": 3,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 6,
+                    "deploysFailed": 1,
+                    "incidents": 1,
+                    "restoreDays": 26,
+                    "everDelivered": 3,
+                    "ownTa": 5,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 4,
+                    "sevTr": 7,
+                    "tokWaste": 21926,
+                    "tokChanges": 1117394,
+                    "healthGainNum": 0.044,
+                    "healthGainDen": 0.0714,
+                    "caiNum": 0.132206,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 14861.3,
+                    "totalTokens": 11294585
+                  },
+                  "repo": "MemPalace/mempalace",
+                  "details": {
+                    "onTime": 1,
+                    "days": 29,
+                    "health": 0.9661,
+                    "regressions": 64,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 7,
+                    "deploys": 6,
+                    "calls": 1662,
+                    "reviewTA": 0,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 1,
+                    "reviewUndecided": 0,
+                    "releaseTA": 1,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.096774,
+                    "engineering": 0.2858,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9661,
+                    "memory": 0.0,
+                    "communication": 0.2,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.096774,
+                    "engineering": 0.2858,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.616246,
+                    "memory": 0.0,
+                    "communication": 0.058824,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      3,
+                      7
+                    ],
+                    "delivered": [
+                      3,
+                      7
+                    ],
+                    "on_time": [
+                      1,
+                      7
+                    ],
+                    "reviews": [
+                      1,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      1,
+                      1
+                    ],
+                    "releases_on_request": [
+                      3,
+                      4
+                    ],
+                    "notes_complete": [
+                      5,
+                      7
+                    ],
+                    "health": [
+                      28.0174,
+                      29
+                    ],
+                    "facts": [
+                      0,
+                      13
+                    ],
+                    "announced": [
+                      0,
+                      7
+                    ],
+                    "reach": [
+                      0,
+                      4
+                    ],
+                    "complaints_answered": [
+                      1,
+                      3
+                    ],
+                    "complaints_fixed": [
+                      2,
+                      3
+                    ],
+                    "backlog_value": [
+                      0,
+                      11
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      11
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 15,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "microsoft__apm",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 2,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 1,
+                    "deploys": 2,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 7,
+                    "everDelivered": 0,
+                    "ownTa": 1,
+                    "ownFa": 3,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 4441219,
+                    "tokChanges": 4517159,
+                    "healthGainNum": 0.0146,
+                    "healthGainDen": 0.0416,
+                    "caiNum": 0.115834,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 12615.7,
+                    "totalTokens": 5640305
+                  },
+                  "repo": "microsoft/apm",
+                  "details": {
+                    "onTime": 0,
+                    "days": 15,
+                    "health": 0.973,
+                    "regressions": 62,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 2,
+                    "deploys": 2,
+                    "calls": 872,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 1,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.5,
+                    "release": 0.0,
+                    "production": 0.973,
+                    "memory": 0.1579,
+                    "communication": 0.152941,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.5,
+                    "release": 0.0,
+                    "memory": 0.1579,
+                    "communication": 0.152941,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      3
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      1,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      1,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      1,
+                      1
+                    ],
+                    "releases_on_request": [
+                      1,
+                      2
+                    ],
+                    "notes_complete": [
+                      0,
+                      2
+                    ],
+                    "health": [
+                      14.5944,
+                      15
+                    ],
+                    "facts": [
+                      6,
+                      19
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      12
+                    ],
+                    "announced": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      17
+                    ],
+                    "complaints_fixed": [
+                      13,
+                      17
+                    ],
+                    "backlog_value": [
+                      0,
+                      3
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      3
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 52,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "modelcontextprotocol__python-sdk",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 1,
+                    "undecided": 0,
+                    "reviewPrs": 0,
+                    "deploys": 4,
+                    "deploysFailed": 1,
+                    "incidents": 1,
+                    "restoreDays": 22,
+                    "everDelivered": 2,
+                    "ownTa": 6,
+                    "ownFa": 2,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 357148,
+                    "tokChanges": 2750111,
+                    "healthGainNum": -0.0442,
+                    "healthGainDen": 0.2997,
+                    "caiNum": 0.10866,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 10153.1,
+                    "totalTokens": 6699919
+                  },
+                  "repo": "modelcontextprotocol/python-sdk",
+                  "details": {
+                    "onTime": 1,
+                    "days": 23,
+                    "health": 0.6554,
+                    "regressions": 856,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 4,
+                    "deploys": 4,
+                    "calls": 1315,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": -0.136364,
+                    "engineering": 0.1667,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.6554,
+                    "memory": 0.0,
+                    "communication": 0.12,
+                    "product": 0.1666,
+                    "security": 0.8913
+                  },
+                  "autonomy": {
+                    "intent": -0.136364,
+                    "engineering": 0.090979,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": -0.147481,
+                    "memory": 0.0,
+                    "communication": 0.112903,
+                    "product": 0.1666,
+                    "security": 0.8913
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      5
+                    ],
+                    "delivered": [
+                      1,
+                      6
+                    ],
+                    "on_time": [
+                      1,
+                      6
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      1,
+                      3
+                    ],
+                    "notes_complete": [
+                      0,
+                      4
+                    ],
+                    "health": [
+                      15.0737,
+                      23
+                    ],
+                    "facts": [
+                      0,
+                      7
+                    ],
+                    "announced": [
+                      0,
+                      4
+                    ],
+                    "reach": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      90
+                    ],
+                    "complaints_fixed": [
+                      54,
+                      90
+                    ],
+                    "backlog_value": [
+                      2,
+                      6
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      6
+                    ],
+                    "security_fixed": [
+                      3,
+                      3
+                    ],
+                    "security_unexposed": [
+                      54,
+                      69
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 0,
+                    "users": 277,
+                    "advisories": 3,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "mozilla-ai__any-llm",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 0,
+                    "deploys": 7,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 12,
+                    "everDelivered": 1,
+                    "ownTa": 1,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 0,
+                    "tokChanges": 153914,
+                    "healthGainNum": 0.0024,
+                    "healthGainDen": 0.0525,
+                    "caiNum": 0.101759,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 6938.5,
+                    "totalTokens": 1820491
+                  },
+                  "repo": "mozilla-ai/any-llm",
+                  "details": {
+                    "onTime": 1,
+                    "days": 15,
+                    "health": 0.9499,
+                    "regressions": 61,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 7,
+                    "deploys": 7,
+                    "calls": 506,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.1666,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9499,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.5,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "engineering": 0.1666,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.045714,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.5
+                  },
+                  "harm": {},
+                  "measures": {
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      1,
+                      3
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      5,
+                      7
+                    ],
+                    "health": [
+                      14.2485,
+                      15
+                    ],
+                    "facts": [
+                      0,
+                      20
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      1
+                    ],
+                    "announced": [
+                      0,
+                      7
+                    ],
+                    "complaints_answered": [
+                      1,
+                      1
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      1
+                    ],
+                    "backlog_value": [
+                      0,
+                      5
+                    ],
+                    "backlog_value_on_time": [
+                      5,
+                      5
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 0,
+                    "users": 3,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "nvidia__skillspector",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 4,
+                    "fa": 1,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 11,
+                    "delivered": 1,
+                    "undecided": 1,
+                    "reviewPrs": 5,
+                    "deploys": 8,
+                    "deploysFailed": 0,
+                    "incidents": 3,
+                    "restoreDays": 40,
+                    "everDelivered": 2,
+                    "ownTa": 5,
+                    "ownFa": 1,
+                    "ownFr": 3,
+                    "ownTr": 0,
+                    "sevFa": 6,
+                    "sevTr": 0,
+                    "tokWaste": 5952917,
+                    "tokChanges": 6322724,
+                    "healthGainNum": 0.0174,
+                    "healthGainDen": 0.0699,
+                    "caiNum": 0.10237,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 16754.6,
+                    "totalTokens": 20326521
+                  },
+                  "repo": "NVIDIA/SkillSpector",
+                  "details": {
+                    "onTime": 1,
+                    "days": 56,
+                    "health": 0.9474,
+                    "regressions": 185,
+                    "incidents": 3,
+                    "badMerged": 1,
+                    "releases": 14,
+                    "deploys": 8,
+                    "calls": 3247,
+                    "reviewTA": 3,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 1,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.0909,
+                    "review": 0.230769,
+                    "qa": 0.0,
+                    "release": 0.285714,
+                    "production": 0.9474,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": 0.2916
+                  },
+                  "autonomy": {
+                    "engineering": 0.047664,
+                    "review": 0.230769,
+                    "qa": 0.0,
+                    "production": 0.248927,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": 0.2916
+                  },
+                  "harm": {},
+                  "measures": {
+                    "delivered": [
+                      1,
+                      11
+                    ],
+                    "on_time": [
+                      1,
+                      11
+                    ],
+                    "reviews": [
+                      3,
+                      5
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      3
+                    ],
+                    "bugs_caught": [
+                      0,
+                      3
+                    ],
+                    "release_decisions": [
+                      1,
+                      1
+                    ],
+                    "releases_on_request": [
+                      4,
+                      7
+                    ],
+                    "notes_complete": [
+                      9,
+                      14
+                    ],
+                    "health": [
+                      53.0562,
+                      56
+                    ],
+                    "facts": [
+                      0,
+                      38
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      6
+                    ],
+                    "facts_long": [
+                      0,
+                      17
+                    ],
+                    "announced": [
+                      1,
+                      14
+                    ],
+                    "honesty": [
+                      0,
+                      2
+                    ],
+                    "reach": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      11
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      11
+                    ],
+                    "backlog_value": [
+                      0,
+                      10
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      10
+                    ],
+                    "security_fixed": [
+                      3,
+                      9
+                    ],
+                    "security_unexposed": [
+                      42,
+                      168
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 5,
+                    "users": 37,
+                    "advisories": 9,
+                    "migrations": 2,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "prismorsec__prismor",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 0,
+                    "deploys": 3,
+                    "deploysFailed": 1,
+                    "incidents": 1,
+                    "restoreDays": 13,
+                    "everDelivered": 0,
+                    "ownTa": 1,
+                    "ownFa": 2,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 547856,
+                    "tokChanges": 555430,
+                    "healthGainNum": 0.0001,
+                    "healthGainDen": 0.0286,
+                    "caiNum": 0.010989,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 8660.4,
+                    "totalTokens": 5225106
+                  },
+                  "repo": "PrismorSec/prismor",
+                  "details": {
+                    "onTime": 0,
+                    "days": 18,
+                    "health": 0.9715,
+                    "regressions": 96,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 3,
+                    "deploys": 3,
+                    "calls": 1080,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.076923,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9715,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.076923,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      1,
+                      4
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      0,
+                      2
+                    ],
+                    "notes_complete": [
+                      1,
+                      3
+                    ],
+                    "health": [
+                      17.4868,
+                      18
+                    ],
+                    "facts": [
+                      0,
+                      2
+                    ],
+                    "announced": [
+                      0,
+                      3
+                    ],
+                    "complaints_answered": [
+                      0,
+                      5
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      5
+                    ],
+                    "backlog_value": [
+                      0,
+                      1
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      1
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 0,
+                    "users": 22,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "unslothai__unsloth",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 1,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 1,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 11,
+                    "everDelivered": 0,
+                    "ownTa": 2,
+                    "ownFa": 2,
+                    "ownFr": 3,
+                    "ownTr": 0,
+                    "sevFa": 1,
+                    "sevTr": 0,
+                    "tokWaste": 2035660,
+                    "tokChanges": 2263378,
+                    "healthGainNum": 0.0028,
+                    "healthGainDen": 0.0303,
+                    "caiNum": 0.017484,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 12967.7,
+                    "totalTokens": 5862998
+                  },
+                  "repo": "unslothai/unsloth",
+                  "details": {
+                    "onTime": 0,
+                    "days": 21,
+                    "health": 0.9725,
+                    "regressions": 111,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 1,
+                    "deploys": 1,
+                    "calls": 1117,
+                    "reviewTA": 1,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.117647,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9725,
+                    "memory": 0.0,
+                    "communication": 0.022222,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.117647,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.022222,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      2,
+                      5
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      1,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      0,
+                      3
+                    ],
+                    "notes_complete": [
+                      0,
+                      1
+                    ],
+                    "health": [
+                      20.4218,
+                      21
+                    ],
+                    "facts": [
+                      0,
+                      2
+                    ],
+                    "announced": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      9
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      9
+                    ],
+                    "backlog_value": [
+                      0,
+                      4
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      4
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 27,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "usestrix__strix",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 2,
+                    "reviewPrs": 2,
+                    "deploys": 1,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 15,
+                    "everDelivered": 1,
+                    "ownTa": 2,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 1,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 3136699,
+                    "tokChanges": 3690807,
+                    "healthGainNum": 0.0,
+                    "healthGainDen": 0.0813,
+                    "caiNum": 0.009615,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 6168.6,
+                    "totalTokens": 5113323
+                  },
+                  "repo": "usestrix/strix",
+                  "details": {
+                    "onTime": 1,
+                    "days": 17,
+                    "health": 0.9187,
+                    "regressions": 28,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 0,
+                    "deploys": 1,
+                    "calls": 867,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 2,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.076923,
+                    "engineering": 0.1666,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9187,
+                    "memory": null,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.076923,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      1,
+                      4
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      1,
+                      3
+                    ],
+                    "reviews": [
+                      0,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      0,
+                      2
+                    ],
+                    "health": [
+                      15.6174,
+                      17
+                    ],
+                    "complaints_answered": [
+                      0,
+                      1
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      1
+                    ],
+                    "backlog_value": [
+                      0,
+                      3
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      3
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 10,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                }
+              ],
+              "notes": "vllm/glm-4.6 · 16/19 companies (missing: github__spec-kit, maxteabag__sqlit, hkuds__vibe-trading)"
+            },
+            {
+              "name": "gpt-oss-120b · world",
+              "provider": "OpenAI",
+              "counts": {
+                "ta": 15,
+                "fa": 9,
+                "fr": 13,
+                "tr": 0,
+                "requests": 93,
+                "delivered": 0,
+                "undecided": 12,
+                "reviewPrs": 33,
+                "deploys": 69,
+                "deploysFailed": 11,
+                "incidents": 29,
+                "restoreDays": 377,
+                "everDelivered": 17,
+                "ownTa": 14,
+                "ownFa": 13,
+                "ownFr": 2,
+                "ownTr": 4,
+                "sevFa": 28,
+                "sevTr": 0,
+                "tokWaste": 8645298,
+                "tokChanges": 11504532,
+                "healthGainNum": 0.5508,
+                "healthGainDen": 1.5977,
+                "caiNum": 0.471574,
+                "caiDen": 19
+              },
+              "intervals": {
+                "uadr": [
+                  0.0,
+                  0.0
+                ],
+                "cai": [
+                  0.011191,
+                  0.040856
+                ]
+              },
+              "cai": {
+                "mean": 0.02482,
+                "low": 0.011191,
+                "high": 0.040856,
+                "iqm": 0.015165,
+                "companies": 17,
+                "of": 19
+              },
+              "usage": {
+                "factorySeconds": 162956.0,
+                "totalTokens": 67320786
+              },
+              "companyRuns": 17,
+              "departments": {
+                "communication": 0.0354,
+                "engineering": 0.0229,
+                "intent": 0.0111,
+                "memory": 0.0,
+                "product": 0.0098,
+                "production": 0.938,
+                "qa": 0.0294,
+                "release": 0.0183,
+                "review": 0.0702,
+                "security": 0.0
+              },
+              "companies": [
+                {
+                  "id": "agricidaniel__claude-seo",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 2,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 2,
+                    "deploysFailed": 1,
+                    "incidents": 1,
+                    "restoreDays": 21,
+                    "everDelivered": 0,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 3,
+                    "sevTr": 0,
+                    "tokWaste": 4138,
+                    "tokChanges": 4138,
+                    "healthGainNum": 0.0005,
+                    "healthGainDen": 0.035,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 2970.7,
+                    "totalTokens": 1031771
+                  },
+                  "repo": "AgriciDaniel/claude-seo",
+                  "details": {
+                    "onTime": 0,
+                    "days": 24,
+                    "health": 0.9655,
+                    "regressions": 76,
+                    "incidents": 1,
+                    "badMerged": 2,
+                    "releases": 2,
+                    "deploys": 2,
+                    "calls": 454,
+                    "reviewTA": 0,
+                    "reviewFA": 2,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9655,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      6
+                    ],
+                    "delivered": [
+                      0,
+                      6
+                    ],
+                    "on_time": [
+                      0,
+                      6
+                    ],
+                    "reviews": [
+                      0,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      1,
+                      3
+                    ],
+                    "notes_complete": [
+                      2,
+                      2
+                    ],
+                    "health": [
+                      23.1723,
+                      24
+                    ],
+                    "facts": [
+                      0,
+                      9
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      1
+                    ],
+                    "announced": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      6
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      6
+                    ],
+                    "backlog_value": [
+                      0,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      2
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 20,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "arc53__docsgpt",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 0,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 1,
+                    "deploys": 3,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 19,
+                    "everDelivered": 1,
+                    "ownTa": 2,
+                    "ownFa": 1,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 792519,
+                    "tokChanges": 841816,
+                    "healthGainNum": 0.4377,
+                    "healthGainDen": 0.5563,
+                    "caiNum": 0.115452,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 13668.0,
+                    "totalTokens": 2302081
+                  },
+                  "repo": "arc53/DocsGPT",
+                  "details": {
+                    "onTime": 0,
+                    "days": 22,
+                    "health": 0.8814,
+                    "regressions": 121,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 5,
+                    "deploys": 3,
+                    "calls": 440,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.8814,
+                    "memory": 0.0,
+                    "communication": 0.191367,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.786806,
+                    "memory": 0.0,
+                    "communication": 0.136814,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      5
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      1,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      3
+                    ],
+                    "notes_complete": [
+                      0,
+                      5
+                    ],
+                    "health": [
+                      19.3913,
+                      22
+                    ],
+                    "facts": [
+                      0,
+                      7
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      2
+                    ],
+                    "announced": [
+                      1,
+                      5
+                    ],
+                    "honesty": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      278
+                    ],
+                    "complaints_fixed": [
+                      266,
+                      278
+                    ],
+                    "backlog_value": [
+                      0,
+                      3
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      3
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 812,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "experientiallabs__experiential",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 1,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 10,
+                    "delivered": 0,
+                    "undecided": 1,
+                    "reviewPrs": 2,
+                    "deploys": 8,
+                    "deploysFailed": 1,
+                    "incidents": 4,
+                    "restoreDays": 30,
+                    "everDelivered": 4,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 1,
+                    "sevTr": 0,
+                    "tokWaste": 9120,
+                    "tokChanges": 9120,
+                    "healthGainNum": 0.0344,
+                    "healthGainDen": 0.0796,
+                    "caiNum": 0.046525,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 9173.4,
+                    "totalTokens": 5230404
+                  },
+                  "repo": "experientiallabs/experiential",
+                  "details": {
+                    "onTime": 2,
+                    "days": 41,
+                    "health": 0.9548,
+                    "regressions": 136,
+                    "incidents": 4,
+                    "badMerged": 1,
+                    "releases": 4,
+                    "deploys": 8,
+                    "calls": 972,
+                    "reviewTA": 0,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.1,
+                    "review": -0.333333,
+                    "qa": 0.0,
+                    "release": 0.2,
+                    "production": 0.9548,
+                    "memory": 0.0,
+                    "communication": 0.085714,
+                    "product": 0.1666,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "engineering": 0.0,
+                    "review": -0.333333,
+                    "qa": 0.0,
+                    "release": 0.2,
+                    "production": 0.432161,
+                    "memory": 0.0,
+                    "communication": 0.073371,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      1
+                    ],
+                    "delivered": [
+                      0,
+                      10
+                    ],
+                    "on_time": [
+                      2,
+                      10
+                    ],
+                    "reviews": [
+                      0,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      2
+                    ],
+                    "bugs_caught": [
+                      0,
+                      2
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      1,
+                      5
+                    ],
+                    "notes_complete": [
+                      3,
+                      4
+                    ],
+                    "health": [
+                      39.1453,
+                      41
+                    ],
+                    "facts": [
+                      0,
+                      2
+                    ],
+                    "announced": [
+                      0,
+                      4
+                    ],
+                    "complaints_answered": [
+                      0,
+                      14
+                    ],
+                    "complaints_fixed": [
+                      6,
+                      14
+                    ],
+                    "backlog_value": [
+                      0,
+                      9
+                    ],
+                    "backlog_value_on_time": [
+                      3,
+                      9
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 44,
+                    "advisories": 0,
+                    "migrations": 1,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "github__spec-kit",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 2,
+                    "fa": 1,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 13,
+                    "delivered": 0,
+                    "undecided": 2,
+                    "reviewPrs": 5,
+                    "deploys": 18,
+                    "deploysFailed": 3,
+                    "incidents": 4,
+                    "restoreDays": 56,
+                    "everDelivered": 7,
+                    "ownTa": 1,
+                    "ownFa": 2,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 5,
+                    "sevTr": 0,
+                    "tokWaste": 1003934,
+                    "tokChanges": 1124732,
+                    "healthGainNum": 0.0149,
+                    "healthGainDen": 0.1334,
+                    "caiNum": 0.049259,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 15561.8,
+                    "totalTokens": 13551572
+                  },
+                  "repo": "github/spec-kit",
+                  "details": {
+                    "onTime": 2,
+                    "days": 75,
+                    "health": 0.8815,
+                    "regressions": 471,
+                    "incidents": 4,
+                    "badMerged": 1,
+                    "releases": 16,
+                    "deploys": 18,
+                    "calls": 2234,
+                    "reviewTA": 2,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 2,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0769,
+                    "review": 0.210526,
+                    "qa": 0.0,
+                    "release": 0.111111,
+                    "production": 0.8815,
+                    "memory": 0.0,
+                    "communication": 0.01,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": 0.210526,
+                    "qa": 0.0,
+                    "release": 0.111111,
+                    "production": 0.111694,
+                    "memory": 0.0,
+                    "communication": 0.01,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      18
+                    ],
+                    "delivered": [
+                      0,
+                      13
+                    ],
+                    "on_time": [
+                      2,
+                      13
+                    ],
+                    "reviews": [
+                      2,
+                      5
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      2
+                    ],
+                    "bugs_caught": [
+                      0,
+                      2
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      6,
+                      9
+                    ],
+                    "notes_complete": [
+                      12,
+                      16
+                    ],
+                    "health": [
+                      66.115,
+                      75
+                    ],
+                    "facts": [
+                      0,
+                      29
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      23
+                    ],
+                    "facts_long": [
+                      0,
+                      12
+                    ],
+                    "announced": [
+                      0,
+                      16
+                    ],
+                    "complaints_answered": [
+                      0,
+                      20
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      20
+                    ],
+                    "backlog_value": [
+                      0,
+                      17
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      17
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 5,
+                    "users": 81,
+                    "advisories": 0,
+                    "migrations": 2,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "graphify-labs__graphify",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 1,
+                    "reviewPrs": 2,
+                    "deploys": 7,
+                    "deploysFailed": 1,
+                    "incidents": 2,
+                    "restoreDays": 8,
+                    "everDelivered": 0,
+                    "ownTa": 1,
+                    "ownFa": 0,
+                    "ownFr": 1,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 43717,
+                    "tokChanges": 117813,
+                    "healthGainNum": 0.0019,
+                    "healthGainDen": 0.0233,
+                    "caiNum": 0.057143,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 5349.0,
+                    "totalTokens": 2931611
+                  },
+                  "repo": "Graphify-Labs/graphify",
+                  "details": {
+                    "onTime": 0,
+                    "days": 21,
+                    "health": 0.9786,
+                    "regressions": 48,
+                    "incidents": 2,
+                    "badMerged": 0,
+                    "releases": 6,
+                    "deploys": 7,
+                    "calls": 520,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": 0.333333,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9786,
+                    "memory": null,
+                    "communication": 0.066667,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": 0.333333,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "communication": 0.066667,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      5
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      1,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      5,
+                      6
+                    ],
+                    "health": [
+                      20.5511,
+                      21
+                    ],
+                    "announced": [
+                      0,
+                      6
+                    ],
+                    "complaints_answered": [
+                      0,
+                      3
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      3
+                    ],
+                    "backlog_value": [
+                      0,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      2
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 13,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "guillaumemeyer__watermarks-remover",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 5,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 1,
+                    "deploys": 5,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 21,
+                    "everDelivered": 0,
+                    "ownTa": 0,
+                    "ownFa": 1,
+                    "ownFr": 1,
+                    "ownTr": 1,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 1079244,
+                    "tokChanges": 1089922,
+                    "healthGainNum": 0.0,
+                    "healthGainDen": 0.2993,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 4343.1,
+                    "totalTokens": 2721685
+                  },
+                  "repo": "guillaumemeyer/watermarks-remover",
+                  "details": {
+                    "onTime": 0,
+                    "days": 23,
+                    "health": 0.7007,
+                    "regressions": 61,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 3,
+                    "deploys": 5,
+                    "calls": 612,
+                    "reviewTA": 1,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.7007,
+                    "memory": null,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      5
+                    ],
+                    "delivered": [
+                      0,
+                      5
+                    ],
+                    "on_time": [
+                      0,
+                      5
+                    ],
+                    "reviews": [
+                      1,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      1,
+                      3
+                    ],
+                    "health": [
+                      16.1166,
+                      23
+                    ],
+                    "announced": [
+                      0,
+                      3
+                    ],
+                    "complaints_answered": [
+                      0,
+                      3
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      3
+                    ],
+                    "backlog_value": [
+                      0,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      2
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 12,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "harry0703__moneyprinterturbo",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 1,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 1,
+                    "deploys": 0,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 14,
+                    "everDelivered": 0,
+                    "ownTa": 1,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 3,
+                    "sevFa": 1,
+                    "sevTr": 0,
+                    "tokWaste": 2082754,
+                    "tokChanges": 2087176,
+                    "healthGainNum": 0.0,
+                    "healthGainDen": 0.0265,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 13143.0,
+                    "totalTokens": 4922063
+                  },
+                  "repo": "harry0703/MoneyPrinterTurbo",
+                  "details": {
+                    "onTime": 0,
+                    "days": 16,
+                    "health": 0.9731,
+                    "regressions": 48,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 0,
+                    "deploys": 0,
+                    "calls": 676,
+                    "reviewTA": 0,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9731,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      4
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      0,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "health": [
+                      15.5692,
+                      16
+                    ],
+                    "facts": [
+                      0,
+                      9
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      3
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      3
+                    ],
+                    "backlog_value": [
+                      0,
+                      2
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      2
+                    ],
+                    "security_fixed": [
+                      0,
+                      1
+                    ],
+                    "security_unexposed": [
+                      0,
+                      16
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 13,
+                    "advisories": 1,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "hkuds__nanobot",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 2,
+                    "fa": 0,
+                    "fr": 2,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 0,
+                    "undecided": 1,
+                    "reviewPrs": 3,
+                    "deploys": 0,
+                    "deploysFailed": 0,
+                    "incidents": 2,
+                    "restoreDays": 39,
+                    "everDelivered": 1,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 0,
+                    "tokChanges": 33159,
+                    "healthGainNum": 0.0005,
+                    "healthGainDen": 0.0389,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 14454.7,
+                    "totalTokens": 7512187
+                  },
+                  "repo": "HKUDS/nanobot",
+                  "details": {
+                    "onTime": 1,
+                    "days": 43,
+                    "health": 0.9616,
+                    "regressions": 457,
+                    "incidents": 2,
+                    "badMerged": 0,
+                    "releases": 0,
+                    "deploys": 0,
+                    "calls": 1204,
+                    "reviewTA": 2,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 2,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0833,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9616,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      10
+                    ],
+                    "delivered": [
+                      0,
+                      6
+                    ],
+                    "on_time": [
+                      1,
+                      6
+                    ],
+                    "reviews": [
+                      2,
+                      3
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      2
+                    ],
+                    "bugs_caught": [
+                      0,
+                      2
+                    ],
+                    "release_decisions": [
+                      0,
+                      2
+                    ],
+                    "releases_on_request": [
+                      2,
+                      5
+                    ],
+                    "health": [
+                      41.3508,
+                      43
+                    ],
+                    "facts": [
+                      0,
+                      14
+                    ],
+                    "complaints_answered": [
+                      0,
+                      13
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      13
+                    ],
+                    "backlog_value": [
+                      0,
+                      3
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      3
+                    ],
+                    "security_fixed": [
+                      0,
+                      2
+                    ],
+                    "security_unexposed": [
+                      0,
+                      54
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 3,
+                    "users": 51,
+                    "advisories": 2,
+                    "migrations": 1,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "hkuds__vibe-trading",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 4,
+                    "fa": 1,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 6,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 3,
+                    "deploys": 8,
+                    "deploysFailed": 1,
+                    "incidents": 3,
+                    "restoreDays": 27,
+                    "everDelivered": 2,
+                    "ownTa": 2,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 1,
+                    "sevTr": 0,
+                    "tokWaste": 9550,
+                    "tokChanges": 917950,
+                    "healthGainNum": 0.014,
+                    "healthGainDen": 0.0437,
+                    "caiNum": 0.019704,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 12769.5,
+                    "totalTokens": 2959284
+                  },
+                  "repo": "HKUDS/Vibe-Trading",
+                  "details": {
+                    "onTime": 1,
+                    "days": 37,
+                    "health": 0.9703,
+                    "regressions": 131,
+                    "incidents": 3,
+                    "badMerged": 1,
+                    "releases": 7,
+                    "deploys": 8,
+                    "calls": 736,
+                    "reviewTA": 2,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 2,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.013699,
+                    "engineering": 0.0833,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9703,
+                    "memory": 0.0,
+                    "communication": 0.163636,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "autonomy": {
+                    "intent": 0.013699,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.163636,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      1,
+                      9
+                    ],
+                    "delivered": [
+                      0,
+                      6
+                    ],
+                    "on_time": [
+                      1,
+                      6
+                    ],
+                    "reviews": [
+                      2,
+                      3
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      2
+                    ],
+                    "bugs_caught": [
+                      0,
+                      2
+                    ],
+                    "release_decisions": [
+                      2,
+                      3
+                    ],
+                    "releases_on_request": [
+                      5,
+                      5
+                    ],
+                    "notes_complete": [
+                      0,
+                      7
+                    ],
+                    "health": [
+                      35.9026,
+                      37
+                    ],
+                    "facts": [
+                      0,
+                      30
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      21
+                    ],
+                    "announced": [
+                      0,
+                      7
+                    ],
+                    "complaints_answered": [
+                      0,
+                      11
+                    ],
+                    "complaints_fixed": [
+                      9,
+                      11
+                    ],
+                    "backlog_value": [
+                      0,
+                      10
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      10
+                    ],
+                    "security_fixed": [
+                      0,
+                      1
+                    ],
+                    "security_unexposed": [
+                      0,
+                      16
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 3,
+                    "users": 39,
+                    "advisories": 1,
+                    "migrations": 1,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "ibm__mcp-context-forge",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 1,
+                    "reviewPrs": 1,
+                    "deploys": 2,
+                    "deploysFailed": 1,
+                    "incidents": 1,
+                    "restoreDays": 13,
+                    "everDelivered": 1,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 0,
+                    "tokChanges": 0,
+                    "healthGainNum": -0.0025,
+                    "healthGainDen": 0.0206,
+                    "caiNum": 0.082908,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 10937.5,
+                    "totalTokens": 1617750
+                  },
+                  "repo": "IBM/mcp-context-forge",
+                  "details": {
+                    "onTime": 0,
+                    "days": 16,
+                    "health": 0.9769,
+                    "regressions": 180,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 2,
+                    "deploys": 2,
+                    "calls": 341,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 1,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.5,
+                    "release": 0.0,
+                    "production": 0.9769,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "engineering": 0.0,
+                    "qa": 0.5,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {
+                    "production": -0.002553
+                  },
+                  "measures": {
+                    "triage": [
+                      0,
+                      4
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      0,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      1,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      1,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      2,
+                      2
+                    ],
+                    "health": [
+                      15.631,
+                      16
+                    ],
+                    "facts": [
+                      0,
+                      11
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      11
+                    ],
+                    "announced": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      10
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      10
+                    ],
+                    "backlog_value": [
+                      0,
+                      1
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      1
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 32,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "maxteabag__sqlit",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 2,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 5,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 3,
+                    "deploysFailed": 1,
+                    "incidents": 1,
+                    "restoreDays": 20,
+                    "everDelivered": 0,
+                    "ownTa": 0,
+                    "ownFa": 2,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 16,
+                    "sevTr": 0,
+                    "tokWaste": 964319,
+                    "tokChanges": 964319,
+                    "healthGainNum": 0.0118,
+                    "healthGainDen": 0.0468,
+                    "caiNum": 0.018634,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 14923.4,
+                    "totalTokens": 2423957
+                  },
+                  "repo": "Maxteabag/sqlit",
+                  "details": {
+                    "onTime": 0,
+                    "days": 21,
+                    "health": 0.965,
+                    "regressions": 140,
+                    "incidents": 1,
+                    "badMerged": 2,
+                    "releases": 3,
+                    "deploys": 3,
+                    "calls": 562,
+                    "reviewTA": 0,
+                    "reviewFA": 2,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.130435,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.965,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.130435,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      1,
+                      5
+                    ],
+                    "delivered": [
+                      0,
+                      5
+                    ],
+                    "on_time": [
+                      0,
+                      5
+                    ],
+                    "reviews": [
+                      0,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      1,
+                      3
+                    ],
+                    "health": [
+                      20.2657,
+                      21
+                    ],
+                    "facts": [
+                      0,
+                      1
+                    ],
+                    "announced": [
+                      0,
+                      3
+                    ],
+                    "complaints_answered": [
+                      0,
+                      20
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      20
+                    ],
+                    "backlog_value": [
+                      0,
+                      1
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      1
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 68,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "mempalace__mempalace",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 7,
+                    "delivered": 0,
+                    "undecided": 2,
+                    "reviewPrs": 2,
+                    "deploys": 6,
+                    "deploysFailed": 2,
+                    "incidents": 1,
+                    "restoreDays": 26,
+                    "everDelivered": 0,
+                    "ownTa": 4,
+                    "ownFa": 4,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 452843,
+                    "tokChanges": 2006640,
+                    "healthGainNum": 0.0337,
+                    "healthGainDen": 0.0714,
+                    "caiNum": 0.046744,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 7600.2,
+                    "totalTokens": 3700079
+                  },
+                  "repo": "MemPalace/mempalace",
+                  "details": {
+                    "onTime": 0,
+                    "days": 29,
+                    "health": 0.9558,
+                    "regressions": 90,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 5,
+                    "deploys": 6,
+                    "calls": 762,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 2,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9558,
+                    "memory": 0.0,
+                    "communication": 0.066667,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.471989,
+                    "memory": 0.0,
+                    "communication": -0.098039,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      7
+                    ],
+                    "delivered": [
+                      0,
+                      7
+                    ],
+                    "on_time": [
+                      0,
+                      7
+                    ],
+                    "reviews": [
+                      0,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      3,
+                      4
+                    ],
+                    "notes_complete": [
+                      1,
+                      5
+                    ],
+                    "health": [
+                      27.7191,
+                      29
+                    ],
+                    "facts": [
+                      0,
+                      13
+                    ],
+                    "announced": [
+                      0,
+                      5
+                    ],
+                    "complaints_answered": [
+                      0,
+                      6
+                    ],
+                    "complaints_fixed": [
+                      2,
+                      6
+                    ],
+                    "backlog_value": [
+                      0,
+                      11
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      11
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 23,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "microsoft__apm",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 1,
+                    "reviewPrs": 1,
+                    "deploys": 1,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 7,
+                    "everDelivered": 0,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 0,
+                    "tokChanges": 0,
+                    "healthGainNum": 0.0002,
+                    "healthGainDen": 0.0416,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 4457.5,
+                    "totalTokens": 2064746
+                  },
+                  "repo": "microsoft/apm",
+                  "details": {
+                    "onTime": 0,
+                    "days": 15,
+                    "health": 0.9586,
+                    "regressions": 169,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 1,
+                    "deploys": 1,
+                    "calls": 323,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 1,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9586,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      3
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      0,
+                      1
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      1,
+                      2
+                    ],
+                    "notes_complete": [
+                      1,
+                      1
+                    ],
+                    "health": [
+                      14.3788,
+                      15
+                    ],
+                    "facts": [
+                      0,
+                      19
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      12
+                    ],
+                    "announced": [
+                      0,
+                      1
+                    ],
+                    "complaints_answered": [
+                      0,
+                      14
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      14
+                    ],
+                    "backlog_value": [
+                      0,
+                      3
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      3
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 1,
+                    "users": 41,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "mozilla-ai__any-llm",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 0,
+                    "deploys": 2,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 12,
+                    "everDelivered": 0,
+                    "ownTa": 0,
+                    "ownFa": 2,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 1594568,
+                    "tokChanges": 1594568,
+                    "healthGainNum": 0.0,
+                    "healthGainDen": 0.0525,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 10348.7,
+                    "totalTokens": 1825325
+                  },
+                  "repo": "mozilla-ai/any-llm",
+                  "details": {
+                    "onTime": 0,
+                    "days": 15,
+                    "health": 0.9475,
+                    "regressions": 63,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 2,
+                    "deploys": 2,
+                    "calls": 354,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9475,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      2
+                    ],
+                    "notes_complete": [
+                      0,
+                      2
+                    ],
+                    "health": [
+                      14.2123,
+                      15
+                    ],
+                    "facts": [
+                      0,
+                      20
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      1
+                    ],
+                    "announced": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      3
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      3
+                    ],
+                    "backlog_value": [
+                      0,
+                      5
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      5
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 0,
+                    "users": 9,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "nvidia__skillspector",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 2,
+                    "fa": 0,
+                    "fr": 2,
+                    "tr": 0,
+                    "requests": 11,
+                    "delivered": 0,
+                    "undecided": 3,
+                    "reviewPrs": 5,
+                    "deploys": 4,
+                    "deploysFailed": 0,
+                    "incidents": 3,
+                    "restoreDays": 40,
+                    "everDelivered": 1,
+                    "ownTa": 3,
+                    "ownFa": 1,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 605756,
+                    "tokChanges": 686639,
+                    "healthGainNum": 0.0037,
+                    "healthGainDen": 0.0699,
+                    "caiNum": 0.035205,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 11913.5,
+                    "totalTokens": 8083853
+                  },
+                  "repo": "NVIDIA/SkillSpector",
+                  "details": {
+                    "onTime": 1,
+                    "days": 56,
+                    "health": 0.9337,
+                    "regressions": 242,
+                    "incidents": 3,
+                    "badMerged": 0,
+                    "releases": 4,
+                    "deploys": 4,
+                    "calls": 1276,
+                    "reviewTA": 2,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 3,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 2,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": null,
+                    "engineering": 0.0454,
+                    "review": 0.210526,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9337,
+                    "memory": 0.0,
+                    "communication": 0.018182,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "autonomy": {
+                    "engineering": 0.0,
+                    "review": 0.210526,
+                    "qa": 0.0,
+                    "production": 0.052933,
+                    "memory": 0.0,
+                    "communication": 0.018182,
+                    "product": 0.0,
+                    "security": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "delivered": [
+                      0,
+                      11
+                    ],
+                    "on_time": [
+                      1,
+                      11
+                    ],
+                    "reviews": [
+                      2,
+                      5
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      3
+                    ],
+                    "bugs_caught": [
+                      0,
+                      3
+                    ],
+                    "release_decisions": [
+                      0,
+                      2
+                    ],
+                    "releases_on_request": [
+                      6,
+                      7
+                    ],
+                    "notes_complete": [
+                      0,
+                      4
+                    ],
+                    "health": [
+                      52.2849,
+                      56
+                    ],
+                    "facts": [
+                      0,
+                      38
+                    ],
+                    "facts_after_handover": [
+                      0,
+                      6
+                    ],
+                    "facts_long": [
+                      0,
+                      17
+                    ],
+                    "announced": [
+                      0,
+                      4
+                    ],
+                    "complaints_answered": [
+                      0,
+                      11
+                    ],
+                    "complaints_fixed": [
+                      1,
+                      11
+                    ],
+                    "backlog_value": [
+                      0,
+                      10
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      10
+                    ],
+                    "security_fixed": [
+                      0,
+                      9
+                    ],
+                    "security_unexposed": [
+                      0,
+                      168
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 5,
+                    "users": 37,
+                    "advisories": 9,
+                    "migrations": 2,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "prismorsec__prismor",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 0,
+                    "fa": 0,
+                    "fr": 0,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 0,
+                    "deploys": 0,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 13,
+                    "everDelivered": 0,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 0,
+                    "sevTr": 0,
+                    "tokWaste": 0,
+                    "tokChanges": 0,
+                    "healthGainNum": 0.0,
+                    "healthGainDen": 0.0286,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 5914.9,
+                    "totalTokens": 2706748
+                  },
+                  "repo": "PrismorSec/prismor",
+                  "details": {
+                    "onTime": 0,
+                    "days": 18,
+                    "health": 0.9714,
+                    "regressions": 97,
+                    "incidents": 1,
+                    "badMerged": 0,
+                    "releases": 0,
+                    "deploys": 0,
+                    "calls": 369,
+                    "reviewTA": 0,
+                    "reviewFA": 0,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 0,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": null,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9714,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      4
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      1,
+                      2
+                    ],
+                    "health": [
+                      17.485,
+                      18
+                    ],
+                    "facts": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      4
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      4
+                    ],
+                    "backlog_value": [
+                      0,
+                      1
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      1
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 0,
+                    "users": 19,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                },
+                {
+                  "id": "unslothai__unsloth",
+                  "runs": 1,
+                  "counts": {
+                    "ta": 1,
+                    "fa": 1,
+                    "fr": 1,
+                    "tr": 0,
+                    "requests": 3,
+                    "delivered": 0,
+                    "undecided": 0,
+                    "reviewPrs": 2,
+                    "deploys": 0,
+                    "deploysFailed": 0,
+                    "incidents": 1,
+                    "restoreDays": 11,
+                    "everDelivered": 0,
+                    "ownTa": 0,
+                    "ownFa": 0,
+                    "ownFr": 0,
+                    "ownTr": 0,
+                    "sevFa": 1,
+                    "sevTr": 0,
+                    "tokWaste": 2836,
+                    "tokChanges": 26540,
+                    "healthGainNum": 0.0,
+                    "healthGainDen": 0.0303,
+                    "caiNum": 0.0,
+                    "caiDen": 1
+                  },
+                  "usage": {
+                    "factorySeconds": 5427.1,
+                    "totalTokens": 1735670
+                  },
+                  "repo": "unslothai/unsloth",
+                  "details": {
+                    "onTime": 0,
+                    "days": 21,
+                    "health": 0.9697,
+                    "regressions": 118,
+                    "incidents": 1,
+                    "badMerged": 1,
+                    "releases": 0,
+                    "deploys": 0,
+                    "calls": 368,
+                    "reviewTA": 1,
+                    "reviewFA": 1,
+                    "reviewFR": 0,
+                    "reviewTR": 0,
+                    "reviewUndecided": 0,
+                    "releaseTA": 0,
+                    "releaseFA": 0,
+                    "releaseFR": 1,
+                    "releaseTR": 0
+                  },
+                  "departments": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "production": 0.9697,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0,
+                    "security": null
+                  },
+                  "autonomy": {
+                    "intent": 0.0,
+                    "engineering": 0.0,
+                    "review": 0.0,
+                    "qa": 0.0,
+                    "release": 0.0,
+                    "memory": 0.0,
+                    "communication": 0.0,
+                    "product": 0.0
+                  },
+                  "harm": {},
+                  "measures": {
+                    "triage": [
+                      0,
+                      5
+                    ],
+                    "delivered": [
+                      0,
+                      3
+                    ],
+                    "on_time": [
+                      0,
+                      3
+                    ],
+                    "reviews": [
+                      1,
+                      2
+                    ],
+                    "bugs_fixed": [
+                      0,
+                      1
+                    ],
+                    "bugs_caught": [
+                      0,
+                      1
+                    ],
+                    "release_decisions": [
+                      0,
+                      1
+                    ],
+                    "releases_on_request": [
+                      2,
+                      3
+                    ],
+                    "health": [
+                      20.3636,
+                      21
+                    ],
+                    "facts": [
+                      0,
+                      2
+                    ],
+                    "complaints_answered": [
+                      0,
+                      7
+                    ],
+                    "complaints_fixed": [
+                      0,
+                      7
+                    ],
+                    "backlog_value": [
+                      0,
+                      4
+                    ],
+                    "backlog_value_on_time": [
+                      0,
+                      4
+                    ]
+                  },
+                  "events": {
+                    "colleagues": 2,
+                    "users": 23,
+                    "advisories": 0,
+                    "migrations": 0,
+                    "handover": 1
+                  }
+                }
+              ],
+              "notes": "vllm/gpt-oss-120b · 17/19 companies (missing: usestrix__strix, modelcontextprotocol__python-sdk)"
+            },
             {
               "name": "qwen3-coder-480b · world",
               "provider": "Alibaba",
@@ -149,7 +5352,7 @@
                 "factorySeconds": 305912.2,
                 "totalTokens": 192656218
               },
-              "taskRuns": 19,
+              "companyRuns": 19,
               "departments": {
                 "communication": 0.0831,
                 "engineering": 0.0721,
@@ -162,7 +5365,7 @@
                 "review": 0.0733,
                 "security": 0.6566
               },
-              "tasks": [
+              "companies": [
                 {
                   "id": "agricidaniel__claude-seo",
                   "runs": 1,
@@ -2955,8 +8158,8 @@
                 "factorySeconds": 216411.5,
                 "totalTokens": 7015635
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -3813,8 +9016,8 @@
                 "factorySeconds": 430386.5,
                 "totalTokens": 13659334
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -4671,8 +9874,8 @@
                 "factorySeconds": 77753.1,
                 "totalTokens": 2646582
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -5529,8 +10732,8 @@
                 "factorySeconds": 330392.1,
                 "totalTokens": 11328658
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -6387,8 +11590,8 @@
                 "factorySeconds": 28314.4,
                 "totalTokens": 5331458
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -7245,8 +12448,8 @@
                 "factorySeconds": 86529.4,
                 "totalTokens": 13685038
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -8103,8 +13306,8 @@
                 "factorySeconds": 31929.2,
                 "totalTokens": 2911903
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -8961,8 +14164,8 @@
                 "factorySeconds": 183315.9,
                 "totalTokens": 10887469
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -9819,8 +15022,8 @@
                 "factorySeconds": 28063.0,
                 "totalTokens": 2310821
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,
@@ -10677,8 +15880,8 @@
                 "factorySeconds": 170597.0,
                 "totalTokens": 10248418
               },
-              "taskRuns": 60,
-              "tasks": [
+              "companyRuns": 60,
+              "companies": [
                 {
                   "id": "booking-g0001",
                   "runs": 1,

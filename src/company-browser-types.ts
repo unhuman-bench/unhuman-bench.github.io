@@ -1,5 +1,5 @@
-export interface TaskFile { path: string; content: string; bytes?: number }
-export interface TaskSummary { id: string; name: string; family?: string; episodes: number; files: number; runs: number }
+export interface CompanyFile { path: string; content: string; bytes?: number }
+export interface CompanyCatalogEntry { id: string; name: string; family?: string; episodes: number; files: number; runs: number }
 export interface RecordedUsage {
   factory_seconds?: number; model_seconds?: number; eval_seconds?: number;
   prompt_tokens?: number; completion_tokens?: number; total_tokens?: number;
@@ -10,12 +10,12 @@ export interface RunSummary {
   seed: number; finished?: string; usage: RecordedUsage; metrics: Record<string, number | null>;
   wallSeconds?: number; path: string;
 }
-export interface TaskDetail {
+export interface CompanyDetail {
   id: string; name: string; meta: { family?: string; difficulty?: string; domain?: string };
   language?: string; budget: { max_seconds_per_episode?: number }; contract: string;
   starter?: string; editable?: string[];
   episodes: { id: string; title?: string; type?: string; spec?: string }[];
-  files: TaskFile[]; runs: RunSummary[];
+  files: CompanyFile[]; runs: RunSummary[];
 }
 export interface RecordedAttempt {
   attempt?: number; code?: boolean; files?: string[];

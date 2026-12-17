@@ -11,7 +11,7 @@ COMPANY_FIELDS = ('id', 'repo', 'days', 'start_date', 'start', 'seed', 'handover
                   'facts_across_migrations')
 STRETCH_FIELDS = ('id', 'start', 'end', 'start_date', 'days', 'version', 'stretch', 'first_day')
 # Exclude hidden answers: correct, label, fault, oracle tests and people mappings.
-EVENT_FIELDS = ('day', 'type', 'task', 'ticket', 'due', 'title', 'body', 'from', 'author', 'subject', 'sha', 'parent')
+EVENT_FIELDS = ('day', 'type', 'ticket', 'due', 'title', 'body', 'from', 'author', 'subject', 'sha', 'parent')
 EVENT_TYPES = {'request', 'triage', 'review', 'release', 'colleague', 'slipped', 'handover', 'note'}
 
 

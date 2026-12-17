@@ -12,7 +12,7 @@ import { Guide, InfoLink } from "./Guide";
 import { RefreshButton } from "./RefreshButton";
 import { USAGE_COLUMNS, formatMetric, formatUsage, ProviderLogo, derive, MetricScore } from "./result-display";
 import { ArchitectureIcon } from "./ArchitectureIcon";
-import { entriesForTasks, taskIds, usagePerTask, type UsageKey } from "./tasks";
+import { entriesForCompanies, companyIds, usagePerCompany, type UsageKey } from "./company-selection";
 import { isCompanyVersion } from "./company-version";
 import { METRIC_HINT, metricHint } from "./hints";
 import type { BenchmarkVersion, Direction, EntryResult, LeaderboardData, Metric } from "./types";
@@ -30,11 +30,11 @@ const data: LeaderboardData = {
     ],
   })),
 };
-const TaskExplorer = lazy(() => import("./TaskExplorer"));
+const CompanyExplorer = lazy(() => import("./CompanyExplorer"));
 const CompanyResults = lazy(() => import("./CompanyResults"));
-const TaskCatalog = lazy(() => import("./TaskCatalog"));
+const CompanyCatalog = lazy(() => import("./CompanyCatalog"));
 const RunBenchmark = lazy(() => import("./RunBenchmark"));
-const ModelComparison = lazy(() => import("./TaskComparison").then((module) => ({ default: module.TaskComparison })));
+const ModelComparison = lazy(() => import("./CompanyComparison").then((module) => ({ default: module.CompanyComparison })));
 
 type SortDir = "asc" | "desc";
 type SortKey = "rank" | "name" | "provider" | "architecture" | (string & {});
@@ -42,7 +42,7 @@ type View = SiteView;
 
 function UsageCells({ entry, columns = USAGE_COLUMNS }: { entry: EntryResult; columns?: typeof USAGE_COLUMNS }) {
   return <>{columns.map(({ key, label, description }) => {
-    const value = usagePerTask(entry, key);
+    const value = usagePerCompany(entry, key);
     const total = entry.usage?.[key];
     const title = value === null
       ? `${label}: not recorded for all episodes.`
@@ -51,15 +51,15 @@ function UsageCells({ entry, columns = USAGE_COLUMNS }: { entry: EntryResult; co
   })}</>;
 }
 
-function selectionFromUrl(): { versionId: string; view: View; tasks: string[] | null; models: string[] | null; metrics: string[] | null; series: string[] | null } {
+function selectionFromUrl(): { versionId: string; view: View; companies: string[] | null; models: string[] | null; metrics: string[] | null; series: string[] | null } {
   const params = new URLSearchParams(window.location.search);
   const versions = data.benchmarks[0].versions;
   const version = versions.find((item) => item.id === params.get("version")) ?? defaultVersion;
   const view = SITE_VIEWS.find((item) => item.id === params.get("view"))?.id ?? "table";
-  const requestedTask = params.get("task");
-  const tasks = params.has("tasks") ? readComparison(params, "tasks", taskIds(version))
-    : requestedTask && taskIds(version).includes(requestedTask) ? [requestedTask] : null;
-  return { versionId: version.id, view, tasks,
+  const requestedCompany = params.get("company");
+  const companies = params.has("companies") ? readComparison(params, "companies", companyIds(version))
+    : requestedCompany && companyIds(version).includes(requestedCompany) ? [requestedCompany] : null;
+  return { versionId: version.id, view, companies,
     series: readComparison(params, "series", version.results.map((entry) => entry.name)),
     models: readComparison(params, "models", version.results.map((entry) => entryIdentity(entry).model)),
     metrics: readComparison(params, "metrics", [...version.metrics.map((metric) => metric.key), ...USAGE_COLUMNS.map((column) => column.key)]),
@@ -341,6 +341,97 @@ function QuadrantChart({
   );
 }
 
+
+/** Autonomy level of one company (scripts/cai.py): set by the weakest department, harm below 0. */
+const PARTIAL = 0.5;
+const ALONE = 0.95;
+function levelOf(cai: number, weakest: number, harmed: boolean): string {
+  if (cai < 0) return "L0 harmful";
+  if (weakest >= ALONE && !harmed) return "L3 runs it alone";
+  return weakest >= PARTIAL ? "L2 partial autonomy" : "L1 assisting";
+}
+
+interface CaiPoint { d: Derived; company: string; cai: number; weakest: number; weakestDept: string; level: string }
+
+/** One chart, all models: every company (small dots) and every model (large marker, 95% interval) over the
+ *  autonomy levels. x = gap closed in the weakest department, y = CAI. */
+function CaiChart({ derived, onPoint, onModel, onLeave }: {
+  derived: Derived[];
+  onPoint: (event: MouseEvent, p: CaiPoint) => void;
+  onModel: (event: MouseEvent, d: Derived, points: CaiPoint[]) => void;
+  onLeave: () => void;
+}) {
+  const points: CaiPoint[] = derived.flatMap((d) => (d.entry.companies ?? []).flatMap((t) => {
+    const gains = t.autonomy ?? {};
+    const keys = Object.keys(gains);
+    if (!keys.length || !t.counts.caiDen) return [];
+    const weakestDept = keys.reduce((a, b) => (gains[b] < gains[a] ? b : a));
+    const cai = (t.counts.caiNum ?? 0) / t.counts.caiDen;
+    const harmed = Object.keys(t.harm ?? {}).length > 0;
+    return [{ d, company: t.id, cai, weakest: gains[weakestDept], weakestDept, level: levelOf(cai, gains[weakestDept], harmed) }];
+  }));
+  const W = 760, H = 420;
+  const M = { top: 18, right: 24, bottom: 50, left: 56 };
+  const x0 = Math.min(-0.5, ...points.map((p) => p.weakest)), x1 = 1;
+  const y0 = Math.min(-0.25, ...points.map((p) => p.cai)), y1 = 1;
+  const xFor = (v: number) => M.left + ((v - x0) / (x1 - x0)) * (W - M.left - M.right);
+  const yFor = (v: number) => M.top + (1 - (v - y0) / (y1 - y0)) * (H - M.top - M.bottom);
+  const models = derived.map((d) => {
+    const mine = points.filter((p) => p.d === d);
+    const weakest = mine.length ? mine.reduce((s, p) => s + p.weakest, 0) / mine.length : 0;
+    return { d, mine, weakest, cai: d.rates.cai ?? 0, interval: d.entry.intervals?.cai };
+  }).filter((m) => m.mine.length > 0);
+  const pctTick = (v: number) => `${Math.round(v * 100)}%`;
+  // direct labels right of the markers, pushed apart so that close models stay readable
+  const labelX = Math.max(...models.map((m) => xFor(m.weakest))) + 40;
+  const labels = [...models].sort((a, b) => yFor(a.cai) - yFor(b.cai)).map((m) => ({ m, y: yFor(m.cai) }));
+  labels.forEach((l, i) => { if (i > 0) l.y = Math.max(l.y, labels[i - 1].y + 15); });
+  return (
+    <figure className="quad-figure cai-figure">
+      <figcaption>Company Autonomy Index: every model, every company, over the autonomy levels</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" onMouseLeave={onLeave}
+        aria-label="Company Autonomy Index of each model and each of its companies against the gap closed in the weakest department, with the autonomy levels L0 to L3">
+        <rect className="zone bad" x={xFor(x0)} y={yFor(0)} width={xFor(x1) - xFor(x0)} height={yFor(y0) - yFor(0)} />
+        <rect className="zone neutral" x={xFor(PARTIAL)} y={yFor(y1)} width={xFor(ALONE) - xFor(PARTIAL)} height={yFor(0) - yFor(y1)} />
+        <rect className="zone good" x={xFor(ALONE)} y={yFor(y1)} width={xFor(x1) - xFor(ALONE)} height={yFor(0) - yFor(y1)} />
+        {[y0 < -0.2 ? y0 : -0.25, 0, 0.25, 0.5, 0.75, 0.95].filter((t) => t >= y0).map((t) => <g key={`y${t}`}>
+          <line className="grid-line" x1={xFor(x0)} x2={xFor(x1)} y1={yFor(t)} y2={yFor(t)} />
+          <text className="axis-label" x={M.left - 8} y={yFor(t) + 3.5} textAnchor="end">{pctTick(t)}</text>
+        </g>)}
+        {[x0, 0, PARTIAL, ALONE].map((t) => <text key={`x${t}`} className="axis-label" x={xFor(t)} y={H - M.bottom + 18} textAnchor="middle">{t.toFixed(t === ALONE ? 2 : 1).replace(/\.0$/, "")}</text>)}
+        <line className="split-line" x1={xFor(PARTIAL)} x2={xFor(PARTIAL)} y1={yFor(y0)} y2={yFor(y1)} />
+        <line className="split-line" x1={xFor(ALONE)} x2={xFor(ALONE)} y1={yFor(y0)} y2={yFor(y1)} />
+        <line className="axis-line" x1={xFor(x0)} x2={xFor(x1)} y1={yFor(0)} y2={yFor(0)} />
+        <line className="axis-line" x1={xFor(x0)} x2={xFor(x0)} y1={yFor(y0)} y2={yFor(y1)} />
+        <text className="zone-label" x={xFor((x0 + PARTIAL) / 2)} y={yFor(0.9)} textAnchor="middle">L1 assisting · a department is left to people</text>
+        <text className="zone-label" x={xFor((PARTIAL + ALONE) / 2)} y={yFor(0.9)} textAnchor="middle">L2 partial autonomy</text>
+        <text className="zone-label" transform={`translate(${xFor((ALONE + x1) / 2) + 3} ${yFor(0.5)}) rotate(-90)`} textAnchor="middle">L3 runs the company alone</text>
+        <text className="zone-label" x={xFor((x0 + x1) / 2)} y={yFor(y0 / 2) + 4} textAnchor="middle">L0 harmful: worse off than with nobody at work</text>
+        <text className="axis-title" x={xFor((x0 + x1) / 2)} y={H - 10} textAnchor="middle">Gap closed in the weakest department (0 = nobody at work, 1 = the real team)</text>
+        <text className="axis-title" transform={`translate(14 ${yFor((y0 + y1) / 2)}) rotate(-90)`} textAnchor="middle">CAI</text>
+        {points.map((p) => <circle key={`${p.d.entry.name}-${p.company}`} className="cai-dot" cx={xFor(p.weakest)} cy={yFor(p.cai)} r={4}
+          fill={palette.get(p.d.entry.name)} onMouseEnter={(e) => onPoint(e, p)} onMouseMove={(e) => onPoint(e, p)} />)}
+        {models.map((m) => <g key={m.d.entry.name}>
+          {m.interval && <line className="cai-whisker" stroke={palette.get(m.d.entry.name)} x1={xFor(m.weakest)} x2={xFor(m.weakest)}
+            y1={yFor(m.interval[0])} y2={yFor(m.interval[1])} />}
+          <circle className="point" cx={xFor(m.weakest)} cy={yFor(m.cai)} r={8} fill={palette.get(m.d.entry.name)}
+            onMouseEnter={(e) => onModel(e, m.d, m.mine)} onMouseMove={(e) => onModel(e, m.d, m.mine)} />
+        </g>)}
+        {models.length <= 4 && labels.map(({ m, y }) => <g key={`label-${m.d.entry.name}`}>
+          <line className="cai-leader" x1={xFor(m.weakest) + 9} y1={yFor(m.cai)} x2={labelX - 4} y2={y} />
+          <text className="cai-name" x={labelX} y={y + 4}>{m.d.entry.name.split(" · ")[0]} · {pct(m.cai)}</text>
+        </g>)}
+      </svg>
+      <ul className="cai-legend">{models.map((m) => <li key={m.d.entry.name}>
+        <span className="cai-swatch" style={{ background: palette.get(m.d.entry.name) }} />{m.d.entry.name.split(" · ")[0]}
+        <span className="cai-legend-n">{pct(m.cai)} · {m.mine.length} companies</span></li>)}</ul>
+      <p className="cai-note">Small dots are companies, large markers are models (the bar is the 95% interval). The level is set by the
+        weakest department, because a company runs alone only if every department is done; a model runs the companies alone
+        when 95% of them reach L3.</p>
+    </figure>
+  );
+}
+
 function ArchiveCard({ version }: { version: BenchmarkVersion }) {
   const rankBy = version.rankBy ?? version.metrics[0]?.key;
   const rankMetric = version.metrics.find((m) => m.key === rankBy) ?? version.metrics[0];
@@ -436,9 +527,9 @@ export default function App() {
   const olderVersion = version.results.length ? benchmark.versions[versionIndex + 1] : undefined;
   const previousVersion = olderVersion && isCompanyVersion(olderVersion) === isCompanyVersion(version) ? olderVersion : undefined;
   const view = selection.view;
-  const availableTasks = useMemo(() => taskIds(version), [version]);
-  const selectedTaskId = selection.tasks?.length === 1 ? selection.tasks[0] : null;
-  const taskSelectionKey = JSON.stringify(selection.tasks);
+  const availableCompanies = useMemo(() => companyIds(version), [version]);
+  const selectedCompanyId = selection.companies?.length === 1 ? selection.companies[0] : null;
+  const companySelectionKey = JSON.stringify(selection.companies);
   const modelOptions = [...new Set(version.results.map((entry) => entryIdentity(entry).model))].sort().map((name) => ({ id: name, label: name }));
   const metricOptions = [
     ...version.metrics.map((metric) => ({ id: metric.key, label: metric.label, description: metric.description })),
@@ -450,13 +541,13 @@ export default function App() {
 
   function changeSelection(next: typeof selection) {
     const nextVersion = benchmark.versions.find((item) => item.id === next.versionId) ?? benchmark.versions[0];
-    next = { ...next, versionId: nextVersion.id, tasks: next.tasks === null ? null : next.tasks.filter((task) => taskIds(nextVersion).includes(task)) };
+    next = { ...next, versionId: nextVersion.id, companies: next.companies === null ? null : next.companies.filter((company) => companyIds(nextVersion).includes(company)) };
     if (JSON.stringify(next) === JSON.stringify(selection)) return;
     const url = new URL(window.location.href);
     url.searchParams.set("version", next.versionId);
     url.searchParams.set("view", next.view);
-    url.searchParams.delete("task");
-    writeComparison(url.searchParams, "tasks", next.tasks);
+    url.searchParams.delete("company");
+    writeComparison(url.searchParams, "companies", next.companies);
     writeComparison(url.searchParams, "series", next.series);
     writeComparison(url.searchParams, "models", next.models);
     writeComparison(url.searchParams, "metrics", next.metrics);
@@ -467,7 +558,7 @@ export default function App() {
 
   function changeComparison(changes: Record<string, string | string[] | null>) {
     const url = new URL(window.location.href);
-    if ("tasks" in changes) url.searchParams.delete("task");
+    if ("companies" in changes) url.searchParams.delete("company");
     for (const [key, value] of Object.entries(changes)) {
       if (Array.isArray(value)) writeComparison(url.searchParams, key, value);
       else if (value === null) url.searchParams.delete(key);
@@ -479,8 +570,8 @@ export default function App() {
     setSelection(selectionFromUrl());
   }
   function comparisonAnswerHref(entry: EntryResult) {
-    const task = entry.tasks?.find((task) => task.id === selectedTaskId)?.id ?? entry.tasks?.[0]?.id;
-    return `./model.html?${new URLSearchParams({ version: version.id, ...entryIdentity(entry), ...(task ? { task } : {}) })}`;
+    const company = entry.companies?.find((company) => company.id === selectedCompanyId)?.id ?? entry.companies?.[0]?.id;
+    return `./model.html?${new URLSearchParams({ version: version.id, ...entryIdentity(entry), ...(company ? { company } : {}) })}`;
   }
 
   useEffect(() => {
@@ -503,10 +594,10 @@ export default function App() {
     setSortKey("rank");
     setSortDir("asc");
     setTooltip(null);
-  }, [version.id, taskSelectionKey, rankBy]);
+  }, [version.id, companySelectionKey, rankBy]);
   const isGuidePage = window.location.pathname.endsWith("/guide.html");
   const isRunPage = window.location.pathname.endsWith("/run.html");
-  const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${selectedTaskId ? `&task=${encodeURIComponent(selectedTaskId)}` : ""}${section ? `#guide-${section}` : ""}`;
+  const guideHref = (section = "") => `./guide.html?version=${encodeURIComponent(version.id)}${selectedCompanyId ? `&company=${encodeURIComponent(selectedCompanyId)}` : ""}${section ? `#guide-${section}` : ""}`;
 
   useEffect(() => {
     const redirectLegacyGuide = () => {
@@ -539,7 +630,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  const derived = useMemo(() => entriesForTasks(version, selection.tasks).map(derive), [version, taskSelectionKey]);
+  const derived = useMemo(() => entriesForCompanies(version, selection.companies).map(derive), [version, companySelectionKey]);
 
   const ranks = useMemo(
     () => computeRanks(derived, rankBy, rankMetric.direction),
@@ -551,9 +642,9 @@ export default function App() {
     const prevRankBy = previousVersion.rankBy ?? previousVersion.metrics[0]?.key;
     const prevRankMetric =
       previousVersion.metrics.find((m) => m.key === prevRankBy) ?? previousVersion.metrics[0];
-    const entries = entriesForTasks(previousVersion, selection.tasks);
+    const entries = entriesForCompanies(previousVersion, selection.companies);
     return entries.length > 0 ? computeRanks(entries.map(derive), prevRankBy, prevRankMetric.direction) : null;
-  }, [previousVersion, taskSelectionKey]);
+  }, [previousVersion, companySelectionKey]);
 
   function rankDelta(name: string): number | "new" | null {
     if (!previousRanks) return null;
@@ -577,7 +668,7 @@ export default function App() {
       setSortKey(key);
       setSortDir(version.metrics.find((metric) => metric.key === key)?.direction === "higher" ? "desc" : "asc");
     }
-  }, [metricSelectionKey, version.id, taskSelectionKey]);
+  }, [metricSelectionKey, version.id, companySelectionKey]);
 
   const rows = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
@@ -592,8 +683,8 @@ export default function App() {
       if (sortKey === "provider") return a.entry.provider.localeCompare(b.entry.provider) * dir;
       const usageColumn = USAGE_COLUMNS.find((column) => column.key === sortKey);
       if (usageColumn) {
-        const left = usagePerTask(a.entry, usageColumn.key);
-        const right = usagePerTask(b.entry, usageColumn.key);
+        const left = usagePerCompany(a.entry, usageColumn.key);
+        const right = usagePerCompany(b.entry, usageColumn.key);
         if (left === null) return right === null ? 0 : 1;
         if (right === null) return -1;
         return (left - right) * dir;
@@ -666,7 +757,7 @@ export default function App() {
   }
 
   const pageVersion = benchmark.versions.find((item) => item.id === new URLSearchParams(window.location.search).get("version")) ?? benchmark.versions[0];
-  if (/\/(tasks|model)\.html$/.test(window.location.pathname) && isCompanyVersion(pageVersion)) {
+  if (/\/(companies|model)\.html$/.test(window.location.pathname) && isCompanyVersion(pageVersion)) {
     return <Suspense fallback={<p className="page" role="status">Loading results…</p>}>
       <CompanyResults benchmark={benchmark} version={pageVersion} themeControl={
         <button type="button" className="theme-toggle"
@@ -678,9 +769,9 @@ export default function App() {
       } />
     </Suspense>;
   }
-  if (/\/(tasks|model)\.html$/.test(window.location.pathname)) {
-    return <Suspense fallback={<p className="page" role="status">Loading tasks…</p>}>
-      <TaskExplorer benchmark={benchmark} themeControl={
+  if (/\/(companies|model)\.html$/.test(window.location.pathname)) {
+    return <Suspense fallback={<p className="page" role="status">Loading companies…</p>}>
+      <CompanyExplorer benchmark={benchmark} themeControl={
         <button type="button" className="theme-toggle"
           onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
           aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
@@ -711,7 +802,7 @@ export default function App() {
             </div>
           </div>
         </header>
-        <Guide metrics={version.metrics} episodes={episodeSummary(selectedTaskId ?? version.label, derived)} companies={isCompanyVersion(version)} />
+        <Guide metrics={version.metrics} episodes={episodeSummary(selectedCompanyId ?? version.label, derived)} companies={isCompanyVersion(version)} />
         <footer className="footer"><span>© 2026 unhuman-bench</span></footer>
       </div>
     );
@@ -771,8 +862,8 @@ export default function App() {
           value={version.id}
           onChange={(event) => {
             const target = benchmark.versions.find((item) => item.id === event.target.value);
-            if (view === "tasks" && isCompanyVersion(target)) window.location.href = `./tasks.html?version=${encodeURIComponent(event.target.value)}`;
-            else if (event.target.value === "v0.5" && view === "tasks") window.location.href = "./companies.html?version=v0.5";
+            if (view === "companies" && isCompanyVersion(target)) window.location.href = `./companies.html?version=${encodeURIComponent(event.target.value)}`;
+            else if (event.target.value === "v0.5" && view === "companies") window.location.href = "./example.html?version=v0.5";
             else changeSelection({ ...selection, versionId: event.target.value });
           }}
         >
@@ -784,16 +875,16 @@ export default function App() {
         </select>
       </div>
       <ViewSelector value={view} onChange={(view) => {
-        if (view === "tasks" && isCompanyVersion(version)) window.location.href = `./tasks.html?version=${encodeURIComponent(version.id)}`;
-        else if (view === "tasks") window.location.href = "./companies.html?version=v0.5";
+        if (view === "companies" && isCompanyVersion(version)) window.location.href = `./companies.html?version=${encodeURIComponent(version.id)}`;
+        else if (view === "companies") window.location.href = "./example.html?version=v0.5";
         else if (isRunPage) window.location.href = `./?${new URLSearchParams({ version: version.id, view })}`;
         else changeSelection({ ...selection, view });
       }} />
-      {view !== "tasks" && selectedTaskId && <a className="header-link" href={`./tasks.html?version=${encodeURIComponent(version.id)}&task=${encodeURIComponent(selectedTaskId)}`}>Open task</a>}
+      {view !== "companies" && selectedCompanyId && <a className="header-link" href={`./companies.html?version=${encodeURIComponent(version.id)}&company=${encodeURIComponent(selectedCompanyId)}`}>Open company</a>}
       </SiteHeader>
 
       {!isRunPage && <BenchmarkActions versionId={version.id} />}
-      {isRunPage ? <Suspense fallback={<p role="status">Loading run instructions…</p>}><RunBenchmark key={version.id} version={version} /></Suspense> : view === "tasks" ? <Suspense fallback={<p role="status">Loading tasks…</p>}><TaskCatalog versionId={version.id} /></Suspense> : view === "table" ? (
+      {isRunPage ? <Suspense fallback={<p role="status">Loading run instructions…</p>}><RunBenchmark key={version.id} version={version} /></Suspense> : view === "companies" ? <Suspense fallback={<p role="status">Loading companies…</p>}><CompanyCatalog versionId={version.id} /></Suspense> : view === "table" ? (
         <section className="card" id="leaderboard">
           <div className="card-head comparison-head">
             <h2>
@@ -801,7 +892,7 @@ export default function App() {
               <InfoLink label="the results table" href={guideHref("table")} />
             </h2>
             <Filters>
-              <ComparisonPicker label="Tasks" options={availableTasks.map((id) => ({ id, label: id }))} selected={selection.tasks} onChange={(tasks) => changeSelection({ ...selection, tasks })} />
+              <ComparisonPicker label="Companies" options={availableCompanies.map((id) => ({ id, label: id.replace("__", "/") }))} selected={selection.companies} onChange={(companies) => changeSelection({ ...selection, companies })} />
               <ComparisonPicker label="Models" options={modelOptions} selected={selection.models} onChange={(models) => changeSelection({ ...selection, models, series: null })} />
               <ComparisonPicker label="Metrics" options={metricOptions} selected={selection.metrics} onChange={(metrics) => changeSelection({ ...selection, metrics })} />
             </Filters>
@@ -824,11 +915,11 @@ export default function App() {
 
           {displayedMetrics.length + displayedUsage.length === 0 && <p className="comparison-empty" role="status">Choose a metric above to compare results.</p>}
           <div className="table-wrap">
-            <table className="results-table" aria-label={`${benchmark.name} ${version.label}${selectedTaskId ? ` · ${selectedTaskId}` : ""} results`}>
+            <table className="results-table" aria-label={`${benchmark.name} ${version.label}${selectedCompanyId ? ` · ${selectedCompanyId}` : ""} results`}>
               <thead>
                 <tr>
                   <th className="col-rank" scope="col" aria-sort={ariaSort("rank")}>
-                    <button type="button" onClick={() => toggleSort("rank")} title={`${rankMetric.label} rank across all models in this task or benchmark`}>
+                    <button type="button" onClick={() => toggleSort("rank")} title={`${rankMetric.label} rank across all models in this company or benchmark`}>
                       {selection.metrics === null ? "Rank" : `${rankMetric.label} rank`} <span className="arrow">{sortIndicator("rank")}</span>
                     </button>
                   </th>
@@ -889,7 +980,7 @@ export default function App() {
                       </td>
                       <td>
                         <div className="model-cell">
-                          <a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, ...(selectedTaskId ? { task: selectedTaskId } : {}), model: entryIdentity(d.entry).model, architecture: entryIdentity(d.entry).architecture })}`} title="View model results and switch tasks">{entryIdentity(d.entry).model}</a>
+                          <a className="row-name" href={`./model.html?${new URLSearchParams({ version: version.id, ...(selectedCompanyId ? { company: selectedCompanyId } : {}), model: entryIdentity(d.entry).model, architecture: entryIdentity(d.entry).architecture })}`} title="View model results and switch companies">{entryIdentity(d.entry).model}</a>
                         </div>
                       </td>
                       <td className="col-architecture">
@@ -929,7 +1020,7 @@ export default function App() {
                 {rows.length === 0 ? (
                   <tr>
                     <td className="no-results" colSpan={displayedMetrics.length + 4 + displayedUsage.length}>
-                      {version.results.length === 0 ? `No model runs recorded for ${version.id} yet.` : "No results match these filters. Select tasks and models above."}
+                      {version.results.length === 0 ? `No model runs recorded for ${version.id} yet.` : "No results match these filters. Select companies and models above."}
                     </td>
                   </tr>
                 ) : null}
@@ -938,10 +1029,10 @@ export default function App() {
           </div>
         </section>
       ) : view === "compare" ? (
-        <section className="task-workspace is-comparing">
-          <Suspense fallback={<p className="task-empty" role="status">Loading comparison…</p>}>
-            <ModelComparison version={version} taskId={selectedTaskId ?? availableTasks[0] ?? ""}
-              query={new URLSearchParams(window.location.search)} selectedTasks={selection.tasks} onChange={changeComparison}
+        <section className="browse-workspace is-comparing">
+          <Suspense fallback={<p className="browse-empty" role="status">Loading comparison…</p>}>
+            <ModelComparison version={version} companyId={selectedCompanyId ?? availableCompanies[0] ?? ""}
+              query={new URLSearchParams(window.location.search)} selectedCompanies={selection.companies} onChange={changeComparison}
               answerHref={comparisonAnswerHref} onAnswer={(entry) => window.location.assign(comparisonAnswerHref(entry))} />
           </Suspense>
         </section>
@@ -953,7 +1044,7 @@ export default function App() {
               <InfoLink label="the positioning plots" href={guideHref("positioning")} />
             </h2>
             <Filters>
-              <ComparisonPicker label="Tasks" options={availableTasks.map((id) => ({ id, label: id }))} selected={selection.tasks} onChange={(tasks) => changeSelection({ ...selection, tasks })} />
+              <ComparisonPicker label="Companies" options={availableCompanies.map((id) => ({ id, label: id.replace("__", "/") }))} selected={selection.companies} onChange={(companies) => changeSelection({ ...selection, companies })} />
               <ComparisonPicker label="Models"
                 options={version.results.map((entry) => ({ id: entry.name, label: entry.name, color: palette.get(entry.name) }))}
                 selected={selection.models === null && selection.series === null ? null : version.results.filter((entry) =>
@@ -965,9 +1056,25 @@ export default function App() {
             </Filters>
           </div>
 
-          {!version.metrics.some((metric) => metric.key === "far") ? (
+          {version.metrics.some((metric) => metric.key === "cai") ? (visible.length > 0 ? (
+            <CaiChart derived={visible}
+              onPoint={(event, p) => setTooltip({ x: event.clientX, y: event.clientY, title: p.company.replace("__", "/"),
+                subtitle: p.d.entry.name.split(" · ")[0], lines: [
+                  { label: "CAI", value: pct(p.cai) },
+                  { label: "Level", value: p.level },
+                  { label: "Weakest department", value: `${p.weakestDept} (${pct(p.weakest)})` }] })}
+              onModel={(event, d, mine) => setTooltip({ x: event.clientX, y: event.clientY, title: d.entry.name.split(" · ")[0],
+                subtitle: d.entry.provider, lines: [
+                  { label: "CAI", value: pct(d.rates.cai) },
+                  ...(d.entry.intervals?.cai ? [{ label: "95% interval", value: d.entry.intervals.cai.map((v) => pct(v)).join(" – ") }] : []),
+                  ...["L3 runs it alone", "L2 partial autonomy", "L1 assisting", "L0 harmful"].map((level) => ({ label: level,
+                    value: `${mine.filter((p) => p.level === level).length} of ${mine.length} companies` }))] })}
+              onLeave={() => setTooltip(null)} />
+          ) : (
+            <p className="empty">No results match these filters. Select companies and models above.</p>
+          )) : !version.metrics.some((metric) => metric.key === "far") ? (
             <p className="empty">Positioning plots FAR against FRR and UADR. {version.label} does not measure FAR,
-              so there is nothing to plot. See the <a href={`./tasks.html?version=${encodeURIComponent(version.id)}`}>results per company</a>.</p>
+              so there is nothing to plot. See the <a href={`./companies.html?version=${encodeURIComponent(version.id)}`}>results per company</a>.</p>
           ) : visible.length > 0 ? (
             <div className="quad-grid">
               {version.metrics.some((metric) => metric.key === "frr") && <QuadrantChart
@@ -996,7 +1103,7 @@ export default function App() {
               />
             </div>
           ) : (
-            <p className="empty">No results match these filters. Select tasks and models above.</p>
+            <p className="empty">No results match these filters. Select companies and models above.</p>
           )}
         </section>
       )}

@@ -42,7 +42,7 @@ If it requires authentication, set CUSTOM_API_KEY locally in your environment
 or the runner's `.env` file. Never put an API key in models.toml or result files.
 Hosted providers may charge for requests; this runner uses the endpoint you select.
 
-## 3. Start with one task
+## 3. Start with one company
 
 ```sh
 fbrun ping --provider ollama
@@ -50,7 +50,7 @@ fbrun run --provider ollama --models my-model --release {{VERSION_NUMBER}} --arc
 ```
 
 Use `--provider custom` for the OpenAI-compatible endpoint. This command does
-not download model weights. One task includes its five cumulative episodes.
+not download model weights. One company includes its five cumulative episodes.
 For the whole release, omit `--scenarios booking-g0001`. For both architectures,
 use `--architectures self-test tester-agent`. For repeated runs, use `--seeds 0 1 2`.
 
@@ -60,7 +60,7 @@ use `--architectures self-test tester-agent`. For repeated runs, use `--seeds 0 
 fbrun summary --release {{VERSION_NUMBER}} --save
 ```
 
-Results are local in `unhuman-bench-run/results/{{VERSION}}/`, organized by task,
+Results are local in `unhuman-bench-run/results/{{VERSION}}/`, organized by company,
 provider, model, architecture and seed. They include decisions, code, tests, time
 and token usage. USD cost is not calculated by this runner. No results are
 automatically uploaded to the website. Rerunning skips completed runs; use a new

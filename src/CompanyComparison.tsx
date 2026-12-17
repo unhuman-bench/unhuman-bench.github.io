@@ -1,20 +1,20 @@
 import { Filters } from "./Filters";
-import "./task-explorer.css";
+import "./company-explorer.css";
 import { ArchitectureIcon } from "./ArchitectureIcon";
 import { ComparisonPicker } from "./ComparisonPicker";
 import { readComparison } from "./comparison";
 import { modelIdentity } from "./model-navigation";
 import { derive, formatUsage, MetricScore, ProviderLogo, USAGE_COLUMNS } from "./result-display";
-import { entriesForTasks, taskIds, usagePerTask } from "./tasks";
+import { entriesForCompanies, companyIds, usagePerCompany } from "./company-selection";
 import type { BenchmarkVersion, EntryResult } from "./types";
 
-export function TaskComparison({ version, taskId, query, onChange, selectedTasks, answerHref, onAnswer }: {
-  version: BenchmarkVersion; taskId: string; query: URLSearchParams;
+export function CompanyComparison({ version, companyId, query, onChange, selectedCompanies, answerHref, onAnswer }: {
+  version: BenchmarkVersion; companyId: string; query: URLSearchParams;
   onChange: (changes: Record<string, string | string[] | null>) => void;
-  selectedTasks: string[] | null; answerHref: (entry: EntryResult) => string; onAnswer: (entry: EntryResult) => void;
+  selectedCompanies: string[] | null; answerHref: (entry: EntryResult) => string; onAnswer: (entry: EntryResult) => void;
 }) {
-  const availableTasks = taskIds(version);
-  const entries = entriesForTasks(version, selectedTasks);
+  const availableCompanies = companyIds(version);
+  const entries = entriesForCompanies(version, selectedCompanies);
   const models = [...new Set(version.results.map((entry) => modelIdentity(entry.name).model))];
   const architectures = [...new Set(version.results.map((entry) => modelIdentity(entry.name).architecture))];
   const options = [...version.metrics.map((metric) => ({ id: metric.key, label: metric.label, description: metric.description })),
@@ -33,7 +33,7 @@ export function TaskComparison({ version, taskId, query, onChange, selectedTasks
     ? query.get("compareDirection") : measureRows.find((column) => column.key === sortKey)?.direction === "higher" ? "desc" : "asc";
   const valueFor = (entry: EntryResult, key: string | undefined): number | null => {
     const column = USAGE_COLUMNS.find((item) => item.key === key);
-    return column ? usagePerTask(entry, column.key) : key ? derive(entry).rates[key] ?? null : null;
+    return column ? usagePerCompany(entry, column.key) : key ? derive(entry).rates[key] ?? null : null;
   };
   const modelColumns = entries.filter((entry) => {
     const identity = modelIdentity(entry.name);
@@ -44,26 +44,26 @@ export function TaskComparison({ version, taskId, query, onChange, selectedTasks
     if (bv === null && av !== null) return -1;
     return (av !== null && bv !== null ? (av - bv) * (direction === "asc" ? 1 : -1) : 0) || a.name.localeCompare(b.name);
   });
-  return <div className="task-comparison">
-    <div className="task-toolbar comparison-toolbar">
+  return <div className="browse-comparison">
+    <div className="browse-toolbar comparison-toolbar">
       <h2>Compare models</h2>
       <Filters>
-        <ComparisonPicker label="Tasks" options={availableTasks.map((id) => ({ id, label: id }))} selected={selectedTasks}
-          onChange={(tasks) => onChange({ tasks })} />
+        <ComparisonPicker label="Companies" options={availableCompanies.map((id) => ({ id, label: id }))} selected={selectedCompanies}
+          onChange={(companies) => onChange({ companies })} />
         <ComparisonPicker label="Models" options={models.map((model) => ({ id: model, label: model }))} selected={selectedModels} onChange={(models) => onChange({ models })} />
         <ComparisonPicker label="Metrics" options={options} selected={selectedMetrics} onChange={(metrics) => onChange({ metrics, compareSort: null, compareDirection: null })} />
         <ComparisonPicker label="Architecture" options={architectures.map((id) => ({ id, label: id === "self-test" ? "Self-test" : id === "tester-agent" ? "Tester agent" : id }))}
           selected={selectedArchitectures} onChange={(architectures) => onChange({ architectures, compareArchitecture: null })} />
       </Filters>
     </div>
-    {measureRows.length === 0 && <p className="task-empty" role="status">Choose a metric in Filters to compare results.</p>}
-    {modelColumns.length === 0 ? <p className="task-empty" role="status">No results match these filters. Select tasks, models, and architectures in Filters.</p> :
-      <div className="table-wrap"><table className="comparison-matrix" aria-label={`Model comparison for ${selectedTasks === null ? "all tasks" : selectedTasks.length === 1 ? selectedTasks[0] : `${selectedTasks.length} tasks`}`}>
+    {measureRows.length === 0 && <p className="browse-empty" role="status">Choose a metric in Filters to compare results.</p>}
+    {modelColumns.length === 0 ? <p className="browse-empty" role="status">No results match these filters. Select companies, models, and architectures in Filters.</p> :
+      <div className="table-wrap"><table className="comparison-matrix" aria-label={`Model comparison for ${selectedCompanies === null ? "all companies" : selectedCompanies.length === 1 ? selectedCompanies[0] : `${selectedCompanies.length} companies`}`}>
         <thead><tr><th scope="col" className="comparison-metric-label">Metric</th>
           {modelColumns.map((entry) => {
             const identity = modelIdentity(entry.name);
             return <th key={entry.name} scope="col" className="comparison-model-heading">
-              <a className="row-name" href={answerHref(entry)} title={`View ${identity.model} answer for ${entry.tasks?.find((task) => task.id === taskId)?.id ?? entry.tasks?.[0]?.id ?? taskId}`}
+              <a className="row-name" href={answerHref(entry)} title={`View ${identity.model} answer for ${entry.companies?.find((company) => company.id === companyId)?.id ?? entry.companies?.[0]?.id ?? companyId}`}
                 onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onAnswer(entry); } }}>{identity.model}</a>
               <div className="comparison-model-meta"><ProviderLogo provider={entry.provider} /><span title={identity.architecture}><ArchitectureIcon architecture={identity.architecture} /></span></div>
             </th>;

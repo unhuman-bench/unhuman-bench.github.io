@@ -29,15 +29,15 @@ class DownloadTests(unittest.TestCase):
                     self.assertNotIn("{{VERSION", readme)
                     self.assertIn(f"--release {version[1:]}", readme)
 
-    def test_packaged_tasks_match_website_and_pinned_release(self):
+    def test_packaged_companies_match_website_and_pinned_release(self):
         releases = json.loads((ROOT / "src/data/downloads.json").read_text())
         for version, release in releases.items():
             with zipfile.ZipFile(ROOT / "public/downloads" / release["file"]) as archive:
                 base = f"unhuman-bench-{version}/unhuman-bench/{version}/"
                 manifest = json.loads(archive.read(base + "manifest.json"))
-                catalog = json.loads((ROOT / "public/tasks" / version / "catalog.json").read_text())
+                catalog = json.loads((ROOT / "public/company-files" / version / "catalog.json").read_text())
                 self.assertEqual({s["id"] for s in manifest["scenarios"]}, {s["id"] for s in catalog})
-                self.assertEqual(manifest["totals"]["scenarios"], release["tasks"])
+                self.assertEqual(manifest["totals"]["scenarios"], release["companies"])
                 self.assertEqual(manifest["totals"]["episodes"], release["episodes"])
                 for scenario in manifest["scenarios"]:
                     prefix = base + f"scenarios/{scenario['id']}/"

@@ -31,15 +31,15 @@ function best(version: BenchmarkVersion) {
 export function LandingSections({ version }: { version: BenchmarkVersion }) {
   const top = best(version);
   const model = top ? modelOf(top.entry) : "";
-  const tasks = [...(top?.entry.tasks ?? [])].sort((a, b) => (a.repo ?? a.id).localeCompare(b.repo ?? b.id, "en", { sensitivity: "base" }));
+  const rows = [...(top?.entry.companies ?? [])].sort((a, b) => (a.repo ?? a.id).localeCompare(b.repo ?? b.id, "en", { sensitivity: "base" }));
   return <>
-    {tasks.length > 0 && <section className="lp-section" aria-labelledby="lp-companies">
-      <header><span className="lp-kicker">{version.label}</span><h2 id="lp-companies">The {tasks.length} companies</h2>
+    {rows.length > 0 && <section className="lp-section" aria-labelledby="lp-companies">
+      <header><span className="lp-kicker">{version.label}</span><h2 id="lp-companies">The {rows.length} companies</h2>
         <p>Click one to see what the model received, what it did, and what the tests decided, day by day.</p></header>
-      <ul className="lp-companies">{tasks.map((task) => {
-        const repo = task.repo ?? task.id.replace("__", "/");
+      <ul className="lp-companies">{rows.map((row) => {
+        const repo = row.repo ?? row.id.replace("__", "/");
         const [owner, name] = repo.includes("/") ? repo.split("/", 2) : ["", repo];
-        return <li key={task.id}><a href={`./model.html?${new URLSearchParams({ version: version.id, model, company: task.id })}`}>
+        return <li key={row.id}><a href={`./model.html?${new URLSearchParams({ version: version.id, model, company: row.id })}`}>
           <img src={`https://github.com/${owner}.png?size=64`} alt="" width={28} height={28} loading="lazy"
             onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />
           <span><small>{owner}</small><strong>{name}</strong></span>

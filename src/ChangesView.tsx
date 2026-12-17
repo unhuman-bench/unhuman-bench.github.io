@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatPatch } from "diff";
 import { episodeBaseline, fileChanges, hunkRows } from "./episode-changes";
-import type { RecordedEpisode, TaskDetail } from "./task-browser-types";
+import type { RecordedEpisode, CompanyDetail } from "./company-browser-types";
 
-export function ChangesView({ task, episodes, episode, file, onFile, jump }: {
-  task: TaskDetail; episodes: RecordedEpisode[]; episode: RecordedEpisode;
+export function ChangesView({ company, episodes, episode, file, onFile, jump }: {
+  company: CompanyDetail; episodes: RecordedEpisode[]; episode: RecordedEpisode;
   file: string | null; onFile: (path: string) => void; jump: number;
 }) {
   const section = useRef<HTMLElement>(null);
-  const baseline = useMemo(() => episodeBaseline(task, episodes, episode.episode), [task, episodes, episode.episode]);
+  const baseline = useMemo(() => episodeBaseline(company, episodes, episode.episode), [company, episodes, episode.episode]);
   const changes = useMemo(() => baseline && episode.trace?.final_code
-    ? fileChanges(baseline.files, episode.trace.final_code, task.editable) : [], [baseline, episode, task.editable]);
+    ? fileChanges(baseline.files, episode.trace.final_code, company.editable) : [], [baseline, episode, company.editable]);
   const changed = changes.filter((item) => item.status !== "unchanged");
   const selected = changes.find((item) => item.path === file)
     ?? changed.find((item) => item.path.endsWith("/core.py")) ?? changed[0];

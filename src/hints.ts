@@ -15,9 +15,9 @@ export const METRIC_HINT: Record<string, string> = {
   cgr: "Share of the changes the coding agents produced that were correct.",
   sevFar: "Faulty changes let through, each weighted by how severe its fault is.",
   twr: "Share of the tokens spent on decisions that turned out wrong.",
-  factorySeconds: "Average run time per task, without the hidden evaluation.",
-  totalTokens: "Average prompt and completion tokens per task.",
-  costUsd: "Average recorded cost in US dollars per task.",
+  factorySeconds: "Average run time per company, without the hidden evaluation.",
+  totalTokens: "Average prompt and completion tokens per company.",
+  costUsd: "Average recorded cost in US dollars per company.",
 };
 
 export const DEPARTMENT_HINT: Record<string, string> = {

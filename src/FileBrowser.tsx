@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import type { TaskFile } from "./task-browser-types";
+import type { CompanyFile } from "./company-browser-types";
 
-interface Folder { folders: Map<string, Folder>; files: TaskFile[] }
-function treeOf(files: TaskFile[]): Folder {
+interface Folder { folders: Map<string, Folder>; files: CompanyFile[] }
+function treeOf(files: CompanyFile[]): Folder {
   const root: Folder = { folders: new Map(), files: [] };
   for (const file of files) {
     const parts = file.path.split("/");
@@ -57,7 +57,7 @@ function FolderTree({ folder, selected, onSelect, expanded, onToggle, prefix = "
 }
 
 export function FileBrowser({ files, selectedPath, onSelect, defaultPath, label = "Files" }: {
-  files: TaskFile[]; selectedPath?: string | null; onSelect: (path: string) => void; defaultPath?: string; label?: string;
+  files: CompanyFile[]; selectedPath?: string | null; onSelect: (path: string) => void; defaultPath?: string; label?: string;
 }) {
   const selected = files.find((file) => file.path === selectedPath)
     ?? files.find((file) => file.path === defaultPath) ?? files[0];
@@ -79,7 +79,7 @@ export function FileBrowser({ files, selectedPath, onSelect, defaultPath, label 
     setDownload(url);
     return () => URL.revokeObjectURL(url);
   }, [selected]);
-  if (!selected) return <p className="task-empty">No files were recorded for this episode.</p>;
+  if (!selected) return <p className="browse-empty">No files were recorded for this episode.</p>;
   const lines = selected.content.replace(/\n$/, "").split("\n");
   async function copyFile() {
     try { await navigator.clipboard.writeText(selected.content); setCopyState("Copied"); }

@@ -1,4 +1,4 @@
-import type { RecordedEpisode } from "./task-browser-types";
+import type { RecordedEpisode } from "./company-browser-types";
 import { runEvents } from "./run-timeline";
 
 export function RunTimeline({ episode, onFile }: { episode: RecordedEpisode; onFile: (path: string) => void }) {

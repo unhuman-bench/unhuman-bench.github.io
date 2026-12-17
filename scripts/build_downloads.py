@@ -69,7 +69,7 @@ def build(version, sources):
     metadata_path = ROOT / "src" / "data" / "downloads.json"
     metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
     metadata[version] = {"file": filename, "bytes": target.stat().st_size, "sha256": sha,
-                         "tasks": manifest["totals"]["scenarios"], "episodes": manifest["totals"]["episodes"]}
+                         "companies": manifest["totals"]["scenarios"], "episodes": manifest["totals"]["episodes"]}
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
     print(f"{filename}: {len(files)} files, {target.stat().st_size:,} bytes, {sha}")
 
