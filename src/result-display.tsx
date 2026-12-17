@@ -32,6 +32,7 @@ const PROVIDER_LOGOS: Record<string, string> = {
   Meta: "./providers/meta.svg",
   NVIDIA: "./providers/nvidia.svg",
   "Alibaba (Qwen)": "./providers/qwen.svg",
+  Alibaba: "./providers/qwen.svg",
   "Thinking Machines": "./providers/thinking-machines-wordmark.jpg",
 };
 
